@@ -11,6 +11,7 @@ server's tool fault-tolerance contract (issue #820).
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Awaitable, Iterable
 from dataclasses import dataclass, field
@@ -25,7 +26,9 @@ from oc_extract.constants import (
     MAX_ANNOTATION_TEXT_CHARS,
     MAX_SEARCH_LIMIT,
     MAX_SUBTREE_TEXT_CHARS,
+    MAX_RELATIONSHIP_DATA_CHARS,
     MAX_TEXT_SLICE_CHARS,
+    RELATIONSHIP_SOURCE,
     SECTION_PATH_SNIPPET_CHARS,
     TOOL_SNIPPET_CHARS,
 )
@@ -96,6 +99,9 @@ def _summary(
     ]
     if section_path:
         summary["section_path"] = section_path
+    relationship_count = len(index.relationships_of(annotation.id))
+    if relationship_count:
+        summary["relationship_count"] = relationship_count
     if score is not None:
         summary["score"] = round(score, 4)
     return summary
@@ -254,6 +260,101 @@ async def get_subtree_text(
     return {"annotation_id": annotation_id, "text": text, "truncated": truncated}
 
 
+async def get_related_annotations(
+    ctx: RunContext[ExtractionDeps], annotation_id: str, label: str | None = None
+) -> dict[str, Any]:
+    """Annotations linked to this one by labelled relationships.
+
+    Relationships connect annotations beyond the section tree, for example a
+    defined term to the clauses that use it, or a reference to what it
+    refers to. Each relationship lists its label, whether this annotation is
+    its source or a target, and the annotations on the other side; ones in
+    other documents are given by id only.
+
+    Args:
+        annotation_id: An id returned by another tool (hits with a
+            ``relationship_count`` have relationships).
+        label: Only relationships whose label contains this text.
+    """
+    index = ctx.deps.index
+    if annotation_id not in index:
+        return _unknown(annotation_id)
+    label_filter = label.lower() if label else None
+    relationships = []
+    for relationship, role in index.relationships_of(annotation_id):
+        if label_filter and label_filter not in (relationship.label or "").lower():
+            continue
+        others = (
+            relationship.target_annotation_ids
+            if role == RELATIONSHIP_SOURCE
+            else relationship.source_annotation_ids
+        )
+        related: list[dict[str, Any]] = []
+        for other_id in list(dict.fromkeys(others))[:MAX_SEARCH_LIMIT]:
+            other = index.get(other_id)
+            if other is None:
+                related.append({"annotation_id": other_id, "in_document": False})
+            else:
+                ctx.deps.cite([other.id])
+                related.append(_summary(index, other))
+        entry: dict[str, Any] = {
+            "relationship_id": relationship.id,
+            "label": relationship.label,
+            "role": role,
+            "related": related,
+        }
+        if len(set(others)) > MAX_SEARCH_LIMIT:
+            entry["more_related"] = len(set(others)) - MAX_SEARCH_LIMIT
+        relationships.append(entry)
+        if len(relationships) >= MAX_SEARCH_LIMIT:
+            break
+    return {"annotation_id": annotation_id, "relationships": relationships}
+
+
+async def get_document_relationships(
+    ctx: RunContext[ExtractionDeps],
+) -> dict[str, Any]:
+    """This document's links to other documents, with their data.
+
+    For example amendments, supersessions or notes attached between two
+    documents. Each gives its type (RELATIONSHIP or NOTES), label, whether
+    it points out of or into this document, the other document, and the
+    relationship's data.
+    """
+    index = ctx.deps.index
+    links = []
+    for relationship in index.document_relationships[:MAX_SEARCH_LIMIT]:
+        outgoing = relationship.source_document_id == index.document.id
+        entry: dict[str, Any] = {
+            "relationship_id": relationship.id,
+            "type": relationship.relationship_type,
+            "label": relationship.label,
+            "direction": "outgoing" if outgoing else "incoming",
+            "other_document_id": (
+                relationship.target_document_id
+                if outgoing
+                else relationship.source_document_id
+            ),
+            "other_document_title": (
+                relationship.target_document_title
+                if outgoing
+                else relationship.source_document_title
+            ),
+        }
+        if relationship.data is not None:
+            serialized = json.dumps(relationship.data, ensure_ascii=False, default=str)
+            if len(serialized) > MAX_RELATIONSHIP_DATA_CHARS:
+                entry["data"] = serialized[:MAX_RELATIONSHIP_DATA_CHARS]
+                entry["data_truncated"] = True
+            else:
+                entry["data"] = relationship.data
+        links.append(entry)
+    result: dict[str, Any] = {"document_id": index.document.id, "relationships": links}
+    if len(index.document_relationships) > MAX_SEARCH_LIMIT:
+        result["more_relationships"] = len(index.document_relationships) - MAX_SEARCH_LIMIT
+    return result
+
+
 async def list_annotation_labels(ctx: RunContext[ExtractionDeps]) -> dict[str, int]:
     """Every annotation label used in this document, with its count."""
     return dict(ctx.deps.index.label_counts.most_common())
@@ -283,8 +384,18 @@ async def load_document_text(
     }
 
 
-def build_tools(*, semantic_search: bool) -> list[Tool[ExtractionDeps]]:
-    """The toolset for one run; ``similarity_search`` only when available."""
+def build_tools(
+    *,
+    semantic_search: bool,
+    relationships: bool = False,
+    document_relationships: bool = False,
+) -> list[Tool[ExtractionDeps]]:
+    """The toolset for one run.
+
+    ``similarity_search`` only when available; ``get_related_annotations``
+    and ``get_document_relationships`` only when the document has
+    relationships of that kind.
+    """
     functions: list[Callable[..., Any]] = [
         search_annotations,
         get_document_outline,
@@ -293,6 +404,10 @@ def build_tools(*, semantic_search: bool) -> list[Tool[ExtractionDeps]]:
         list_annotation_labels,
         load_document_text,
     ]
+    if relationships:
+        functions.insert(4, get_related_annotations)
+    if document_relationships:
+        functions.insert(-2, get_document_relationships)
     if semantic_search:
         functions.insert(0, similarity_search)
     return [Tool(function, takes_ctx=True) for function in functions]

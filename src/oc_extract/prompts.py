@@ -147,8 +147,27 @@ def build_extraction_prompt(
     )
 
 
+RELATIONSHIPS_PROTOCOL = (
+    "   RELATIONSHIPS — annotations with a `relationship_count` are linked "
+    "to others beyond the tree (a defined term to its uses, a reference to "
+    "its target); follow them with `get_related_annotations`.\n"
+)
+
+
+DOCUMENT_RELATIONSHIPS_PROTOCOL = (
+    "   DOCUMENT RELATIONSHIPS — `get_document_relationships` lists this "
+    "document's links to other documents (amendments, notes) with their "
+    "data.\n"
+)
+
+
 def build_system_prompt(
-    document: Document, *, semantic_search: bool, text_is_synthetic: bool = False
+    document: Document,
+    *,
+    semantic_search: bool,
+    text_is_synthetic: bool = False,
+    relationships: bool = False,
+    document_relationships: bool = False,
 ) -> str:
     """Extraction protocol for one document, naming the available tools."""
     title = fence_user_content(document.title or "untitled", label="document title")
@@ -189,6 +208,8 @@ def build_system_prompt(
         "body with `get_subtree_text`; when a hit is a fragment, use "
         "`get_annotation` to see the section it sits in (its ancestors) "
         "before relying on it.\n"
+        f"{RELATIONSHIPS_PROTOCOL if relationships else ''}"
+        f"{DOCUMENT_RELATIONSHIPS_PROTOCOL if document_relationships else ''}"
         "4. COMMIT-EARLY — as soon as a tool result contains a confident "
         f"answer, stop calling tools and call `{OUTPUT_TOOL_NAME}` with that "
         "value. Do not re-search to double-check.\n"

@@ -174,6 +174,58 @@ DEFAULT_AUTH_SCHEME = "Bearer"
 AUTH_SCHEMES: tuple[str, ...] = ("Bearer", "KEY")
 
 # ---------------------------------------------------------------------------
+# OpenContracts native layers (PAWLS tokens, annotation JSON, exports)
+# ---------------------------------------------------------------------------
+
+#: Version marker of the compact PAWLS and annotation JSON formats
+#: (server: ``constants/pawls.py::COMPACT_PAWLS_VERSION``).
+COMPACT_LAYER_VERSION = 2
+#: Widest ``a-b`` range accepted in compact token refs
+#: (server: ``constants/annotations.py::COMPACT_JSON_MAX_RANGE_SPAN``).
+COMPACT_JSON_MAX_RANGE_SPAN = 10_000
+#: Most token indices decoded from one compact range string
+#: (server: ``constants/annotations.py::COMPACT_JSON_MAX_TOTAL_TOKENS``).
+COMPACT_JSON_MAX_TOTAL_TOKENS = 50_000
+#: Box margins for projected token annotations, as PlasmaPDF's
+#: ``convert_doc_span_to_opencontract_annotation_json`` defaults: each side
+#: widens by ``padding x size / 2``, capped per axis (PDF points).
+PLASMAPDF_BBOX_PADDING = 0.1
+PLASMAPDF_MAX_VERTICAL_MARGIN = 1.0
+PLASMAPDF_MAX_HORIZONTAL_MARGIN = 5.0
+#: ``annotation_type`` of token-positioned (PDF) and character-offset
+#: annotations (server: ``annotations/models.py::TOKEN_LABEL`` / ``SPAN_LABEL``).
+TOKEN_LABEL = "TOKEN_LABEL"
+SPAN_LABEL = "SPAN_LABEL"
+#: Relationship label of an explicit parent → child edge
+#: (server: ``constants/annotations.py::OC_PARENT_CHILD_LABEL_NAME``).
+OC_PARENT_CHILD_LABEL = "OC_PARENT_CHILD"
+#: Relationship label of the server's materialised ancestor → descendants
+#: rows, derived from parent links and ``OC_PARENT_CHILD`` and capped at
+#: 500 descendants (server: ``OC_SUBTREE_GROUP_LABEL_NAME``).
+OC_SUBTREE_GROUP_LABEL = "OC_SUBTREE_GROUP"
+#: Relationship labels read as parent (source) → child (target) edges when
+#: an annotation has no ``parent_id``.
+DEFAULT_HIERARCHY_LABELS: tuple[str, ...] = (OC_PARENT_CHILD_LABEL,)
+#: Roles an annotation plays in a relationship.
+RELATIONSHIP_SOURCE = "source"
+RELATIONSHIP_TARGET = "target"
+#: Serialized characters of a document relationship's ``data`` shown to the
+#: agent before it is cut short.
+MAX_RELATIONSHIP_DATA_CHARS = 4_000
+#: Page size for relationship endpoints over GraphQL
+#: (server: ``config/graphql/core/relay.py::RELAY_CONNECTION_MAX_LIMIT``).
+RELATIONSHIP_ENDPOINT_PAGE_SIZE = 100
+#: ``file_type`` values of a PDF, whose text layer OpenContracts derives from
+#: its PAWLS tokens: the MIME type and the server's ``FileTypeEnum.PDF``
+#: (``pipeline/base/file_types.py``); its parser checks both.
+PDF_FILE_TYPES = frozenset({"application/pdf", "pdf"})
+#: The corpus export member holding documents, labels and annotations.
+EXPORT_DATA_FILENAME = "data.json"
+#: Title of the corpus description article a V3 export ships as a document
+#: (server: ``constants/document_processing.py::CAML_ARTICLE_TITLE``).
+CAML_ARTICLE_TITLE = "Readme.CAML"
+
+# ---------------------------------------------------------------------------
 # Runner / output
 # ---------------------------------------------------------------------------
 

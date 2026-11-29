@@ -9,6 +9,13 @@ Uses only long-standing, public query fields of the upstream golden SDL
 * ``document { allAnnotations(corpusId:) }`` — structural *and*
   non-structural annotations, each with ``parent { id }`` for the hierarchy;
 * ``document { txtExtractFile }`` — the plain-text extract (a media URL);
+* ``document { pawlsParseFile }`` — for PDFs, the PAWLS token layer (a media
+  URL) that annotations' native ``json`` positions refer to;
+* ``document { allRelationships(corpusId:) }`` — annotation relationships,
+  their endpoints paged through ``relationship(id:)`` past the server's
+  100-node connection limit;
+* ``document { allDocRelationships(corpusId:) }`` — links to other
+  documents, with their ``data`` JSON;
 * ``semanticSearch(documentId:, corpusId:)`` — optional vector retrieval.
 
 Authentication uses the ``Authorization`` header (``Bearer`` JWT or ``KEY``
@@ -19,6 +26,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 import logging
 from collections.abc import Sequence
 from contextvars import ContextVar
@@ -37,9 +45,20 @@ from oc_extract.constants import (
     HTTP_RETRY_BACKOFF_SECONDS,
     HTTP_RETRY_STATUS_CODES,
     HTTP_TIMEOUT_SECONDS,
+    OC_SUBTREE_GROUP_LABEL,
+    RELATIONSHIP_ENDPOINT_PAGE_SIZE,
     SEMANTIC_SEARCH_MAX_LIMIT,
 )
-from oc_extract.models import Annotation, Column, Document, ExtractTarget, Fieldset
+from oc_extract.layout import RawPawls, is_pdf_file_type
+from oc_extract.models import (
+    Annotation,
+    Column,
+    Document,
+    DocumentRelationship,
+    ExtractTarget,
+    Fieldset,
+    Relationship,
+)
 from oc_extract.sources.base import (
     DocumentSelection,
     DocumentSource,
@@ -121,14 +140,60 @@ query OcExtractDocumentText($documentId: ID!) {
 }
 """
 
+DOCUMENT_PAWLS_QUERY = """
+query OcExtractDocumentPawls($documentId: ID!) {
+  document(id: $documentId) { pawlsParseFile }
+}
+"""
+
 ANNOTATIONS_QUERY = """
 query OcExtractAnnotations($documentId: ID!, $corpusId: ID) {
   document(id: $documentId) {
     id
     allAnnotations(corpusId: $corpusId) {
       id rawText page structural annotationType longDescription
+      json linkUrl contentModalities
       parent { id }
       annotationLabel { text labelType }
+    }
+  }
+}
+"""
+
+_ENDPOINTS = "pageInfo { hasNextPage endCursor } edges { node { id } }"
+
+RELATIONSHIPS_QUERY = f"""
+query OcExtractRelationships($documentId: ID!, $corpusId: ID, $first: Int!) {{
+  document(id: $documentId) {{
+    id
+    allRelationships(corpusId: $corpusId) {{
+      id structural
+      relationshipLabel {{ text }}
+      sourceAnnotations(first: $first) {{ {_ENDPOINTS} }}
+      targetAnnotations(first: $first) {{ {_ENDPOINTS} }}
+    }}
+  }}
+}}
+"""
+
+RELATIONSHIP_ENDPOINTS_QUERIES = {
+    field: f"""
+query OcExtractRelationshipEndpoints($id: ID!, $first: Int!, $after: String) {{
+  relationship(id: $id) {{ {field}(first: $first, after: $after) {{ {_ENDPOINTS} }} }}
+}}
+"""
+    for field in ("sourceAnnotations", "targetAnnotations")
+}
+
+DOCUMENT_RELATIONSHIPS_QUERY = """
+query OcExtractDocumentRelationships($documentId: ID!, $corpusId: String) {
+  document(id: $documentId) {
+    id
+    allDocRelationships(corpusId: $corpusId) {
+      id relationshipType data
+      annotationLabel { text }
+      sourceDocument { id title }
+      targetDocument { id title }
     }
   }
 }
@@ -197,6 +262,16 @@ def _column(node: dict[str, Any]) -> Column:
     )
 
 
+def _annotation_json(value: Any) -> dict[str, Any] | None:
+    """The native position as stored; ``GenericScalar`` may send it as text."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return None
+    return value if isinstance(value, dict) and value else None
+
+
 def _annotation(node: dict[str, Any]) -> Annotation:
     label = node.get("annotationLabel") or {}
     parent = node.get("parent") or {}
@@ -210,6 +285,11 @@ def _annotation(node: dict[str, Any]) -> Annotation:
         annotation_type=node.get("annotationType"),
         parent_id=parent.get("id"),
         long_description=node.get("longDescription"),
+        annotation_json=_annotation_json(node.get("json")),
+        content_modalities=tuple(
+            m for m in node.get("contentModalities") or () if isinstance(m, str)
+        ),
+        link_url=node.get("linkUrl"),
     )
 
 
@@ -307,10 +387,11 @@ class OpenContractsGraphQLSource(DocumentSource):
         *,
         media: bool = False,
         private_response: bool = False,
+        media_label: str = "document text",
         **kwargs: Any,
     ) -> httpx.Response:
         redact = media or private_response
-        target = "document text" if redact else str(url)
+        target = media_label if redact else str(url)
         attempt = 0
         while True:
             try:
@@ -323,7 +404,7 @@ class OpenContractsGraphQLSource(DocumentSource):
                 if attempt >= self._max_retries:
                     if redact:
                         raise SourceError(
-                            f"Fetching document text failed ({type(exc).__name__})."
+                            f"Fetching {media_label} failed ({type(exc).__name__})."
                         ) from None
                     raise SourceError(f"{method} {target} failed: {exc}") from exc
             else:
@@ -331,18 +412,22 @@ class OpenContractsGraphQLSource(DocumentSource):
                     response.status_code not in HTTP_RETRY_STATUS_CODES
                     or attempt >= self._max_retries
                 ):
-                    return self._check_status(response, redact=redact)
+                    return self._check_status(
+                        response, redact=redact, media_label=media_label
+                    )
             delay = self._retry_backoff * (2**attempt)
             attempt += 1
             logger.warning("Retrying %s %s in %.1fs", method, target, delay)
             await asyncio.sleep(delay)
 
     @staticmethod
-    def _check_status(response: httpx.Response, *, redact: bool) -> httpx.Response:
+    def _check_status(
+        response: httpx.Response, *, redact: bool, media_label: str = "document text"
+    ) -> httpx.Response:
         if redact:
             if not response.is_success:
                 raise SourceError(
-                    f"Fetching document text failed (HTTP {response.status_code})."
+                    f"Fetching {media_label} failed (HTTP {response.status_code})."
                 )
             return response
         if response.status_code in (401, 403):
@@ -509,6 +594,36 @@ class OpenContractsGraphQLSource(DocumentSource):
             raise SourceError("Invalid request while fetching document text.") from None
         return response.content.decode("utf-8", errors="replace")
 
+    async def get_pawls_pages(self, document: Document) -> RawPawls | None:
+        # The server derives only a PDF's text layer from its tokens.
+        if not is_pdf_file_type(document.file_type):
+            return None
+        data = await self.execute(
+            DOCUMENT_PAWLS_QUERY, {"documentId": document.id}, private_response=True
+        )
+        node = data.get("document")
+        if node is None:
+            raise NotFoundError(f"Document {document.id} not found")
+        pawls_url = node.get("pawlsParseFile")
+        if not pawls_url:
+            return None
+        try:
+            response = await self._send(
+                "GET",
+                self._media_base.join(pawls_url),
+                media=True,
+                media_label="document layout",
+            )
+        except (httpx.InvalidURL, httpx.RequestError, TypeError, ValueError):
+            raise SourceError(
+                "Invalid request while fetching document layout."
+            ) from None
+        try:
+            layer: RawPawls = json.loads(response.content)
+        except ValueError:
+            raise SourceError("Document layout (PAWLS) is not valid JSON.") from None
+        return layer
+
     async def get_annotations(
         self, document: Document, corpus_id: str | None
     ) -> list[Annotation]:
@@ -525,6 +640,119 @@ class OpenContractsGraphQLSource(DocumentSource):
         if not node:
             raise NotFoundError(f"Document {document.id} not found")
         return [_annotation(a) for a in node.get("allAnnotations") or [] if a]
+
+    async def get_relationships(
+        self, document: Document, corpus_id: str | None
+    ) -> list[Relationship]:
+        """The document's relationships, with every endpoint.
+
+        ``OC_SUBTREE_GROUP`` rows are skipped: the server derives them from
+        the parent links and ``OC_PARENT_CHILD`` rows read here directly, and
+        paging their up to 500 descendants each would dominate the load.
+        """
+        data = await self.execute(
+            RELATIONSHIPS_QUERY,
+            {
+                "documentId": document.id,
+                "corpusId": (
+                    self.canonical_corpus_id(corpus_id) if corpus_id else None
+                ),
+                "first": RELATIONSHIP_ENDPOINT_PAGE_SIZE,
+            },
+        )
+        node = data.get("document")
+        if not node:
+            raise NotFoundError(f"Document {document.id} not found")
+        relationships: list[Relationship] = []
+        for raw in node.get("allRelationships") or []:
+            if not raw:
+                continue
+            label = (raw.get("relationshipLabel") or {}).get("text")
+            if label == OC_SUBTREE_GROUP_LABEL:
+                continue
+            relationships.append(
+                Relationship(
+                    id=raw["id"],
+                    label=label,
+                    source_annotation_ids=await self._endpoints(
+                        raw["id"], "sourceAnnotations", raw.get("sourceAnnotations")
+                    ),
+                    target_annotation_ids=await self._endpoints(
+                        raw["id"], "targetAnnotations", raw.get("targetAnnotations")
+                    ),
+                    structural=bool(raw.get("structural")),
+                )
+            )
+        return relationships
+
+    async def get_document_relationships(
+        self, document: Document, corpus_id: str | None
+    ) -> list[DocumentRelationship]:
+        data = await self.execute(
+            DOCUMENT_RELATIONSHIPS_QUERY,
+            {
+                "documentId": document.id,
+                "corpusId": (
+                    self.canonical_corpus_id(corpus_id) if corpus_id else None
+                ),
+            },
+        )
+        node = data.get("document")
+        if not node:
+            raise NotFoundError(f"Document {document.id} not found")
+        links: list[DocumentRelationship] = []
+        for raw in node.get("allDocRelationships") or []:
+            source = (raw or {}).get("sourceDocument") or {}
+            target = (raw or {}).get("targetDocument") or {}
+            if not raw or not source.get("id") or not target.get("id"):
+                continue
+            links.append(
+                DocumentRelationship(
+                    id=raw["id"],
+                    relationship_type=raw.get("relationshipType") or "RELATIONSHIP",
+                    label=(raw.get("annotationLabel") or {}).get("text"),
+                    source_document_id=source["id"],
+                    target_document_id=target["id"],
+                    source_document_title=source.get("title"),
+                    target_document_title=target.get("title"),
+                    data=raw.get("data"),
+                )
+            )
+        return links
+
+    async def _endpoints(
+        self, relationship_id: str, field: str, connection: Any
+    ) -> tuple[str, ...]:
+        ids: list[str] = []
+        cursors: set[str] = set()
+        while True:
+            connection = connection or {}
+            ids.extend(
+                edge["node"]["id"]
+                for edge in connection.get("edges") or []
+                if edge and edge.get("node")
+            )
+            page = connection.get("pageInfo") or {}
+            if not page.get("hasNextPage"):
+                return tuple(dict.fromkeys(ids))
+            cursor = page.get("endCursor")
+            if not cursor or cursor in cursors:
+                raise SourceError(
+                    f"Relationship {relationship_id}: {field} paging did not advance."
+                )
+            cursors.add(cursor)
+            data = await self.execute(
+                RELATIONSHIP_ENDPOINTS_QUERIES[field],
+                {
+                    "id": relationship_id,
+                    "first": RELATIONSHIP_ENDPOINT_PAGE_SIZE,
+                    "after": cursor,
+                },
+            )
+            relationship = data.get("relationship")
+            if not relationship:
+                raise SourceError(f"Relationship {relationship_id} not found")
+            connection = relationship.get(field)
 
     async def semantic_search(
         self,

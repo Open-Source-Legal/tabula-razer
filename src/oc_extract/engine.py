@@ -18,9 +18,10 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Optional, cast
+from typing import Any, Optional, TypeVar, cast
 
 from pydantic_ai import Agent, AgentRetries, ToolOutput, capture_run_messages
 from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
@@ -30,6 +31,7 @@ from pydantic_ai.usage import UsageLimits
 
 from oc_extract.constants import (
     DEFAULT_EXTRACT_MODEL,
+    DEFAULT_HIERARCHY_LABELS,
     DEFAULT_SIMILARITY_TOP_K,
     EXTRACT_AGENT_REQUEST_LIMIT,
     EXTRACT_FULL_TEXT_CHAR_LIMIT,
@@ -49,9 +51,13 @@ from oc_extract.diagnostics import (
 )
 from oc_extract.grounding import ground_value
 from oc_extract.index import DocumentIndex
+from oc_extract.layout import LayoutIndex, RawPawls
 from oc_extract.llm import ModelSpec, model_label, resolve_model, resolve_temperature
 from oc_extract.models import (
+    Annotation,
     Column,
+    DocumentRelationship,
+    Relationship,
     Document,
     ExtractionRecord,
     ExtractionStatus,
@@ -59,7 +65,7 @@ from oc_extract.models import (
 )
 from oc_extract.output_types import resolve_target_type, to_jsonable
 from oc_extract.prompts import build_extraction_prompt, build_system_prompt
-from oc_extract.sources.base import DocumentSource
+from oc_extract.sources.base import DocumentSource, SourceError
 from oc_extract.tools import ExtractionDeps, SemanticSearchFn, build_tools
 
 logger = logging.getLogger(__name__)
@@ -80,6 +86,12 @@ class EngineConfig:
     semantic_search: bool = True
     ground_results: bool = True
     include_llm_log: bool = False
+    #: Read the source's PAWLS token layer to place PDF annotations exactly
+    #: and give grounded values bounding boxes.
+    layout: bool = True
+    #: Relationship labels read as parent → child edges where annotations
+    #: have no ``parent_id``.
+    hierarchy_labels: tuple[str, ...] = DEFAULT_HIERARCHY_LABELS
 
 
 @dataclass
@@ -98,13 +110,29 @@ class DocumentContext:
         corpus_id: str | None,
         *,
         semantic_search: bool = True,
+        layout: bool = True,
+        hierarchy_labels: Collection[str] = DEFAULT_HIERARCHY_LABELS,
     ) -> DocumentContext:
-        text, annotations = await asyncio.gather(
+        text, annotations, pawls, relationships, links = await asyncio.gather(
             source.get_document_text(document),
             source.get_annotations(document, corpus_id),
+            _load_pawls(source, document) if layout else _no_pawls(),
+            _load_optional(source.get_relationships, document, corpus_id, "relationships"),
+            _load_optional(
+                source.get_document_relationships, document, corpus_id, "document relationships"
+            ),
         )
-        # Locating thousands of annotations in a long text is CPU-bound.
-        index = await asyncio.to_thread(DocumentIndex, document, annotations, text)
+        # Indexing tokens and locating thousands of annotations is CPU-bound.
+        index = await asyncio.to_thread(
+            _build_index,
+            document,
+            annotations,
+            text,
+            pawls,
+            relationships,
+            hierarchy_labels,
+            links,
+        )
 
         async def search(query: str, limit: int) -> list[tuple[str, float]]:
             return await source.semantic_search(
@@ -117,6 +145,65 @@ class DocumentContext:
             index=index,
             semantic_search=search if enabled else None,
         )
+
+
+async def _load_pawls(source: DocumentSource, document: Document) -> RawPawls | None:
+    try:
+        return await source.get_pawls_pages(document)
+    except SourceError as exc:
+        logger.warning(
+            "No PAWLS layer for document %s (%s); token positions are not used",
+            document.id,
+            exc,
+        )
+        return None
+
+
+async def _no_pawls() -> None:
+    return None
+
+
+_Item = TypeVar("_Item")
+
+
+async def _load_optional(
+    fetch: Callable[[Document, str | None], Awaitable[list[_Item]]],
+    document: Document,
+    corpus_id: str | None,
+    what: str,
+) -> list[_Item]:
+    try:
+        return await fetch(document, corpus_id)
+    except SourceError as exc:
+        logger.warning(
+            "No %s for document %s (%s); indexing without them",
+            what,
+            document.id,
+            exc,
+        )
+        return []
+
+
+def _build_index(
+    document: Document,
+    annotations: list[Annotation],
+    text: str,
+    pawls: RawPawls | None,
+    relationships: list[Relationship],
+    hierarchy_labels: Collection[str],
+    document_relationships: list[DocumentRelationship],
+) -> DocumentIndex:
+    # Only the compact token index outlives this call, not the PAWLS pages.
+    layout = LayoutIndex.from_pawls(pawls) if pawls else None
+    return DocumentIndex(
+        document,
+        annotations,
+        text,
+        layout=layout,
+        relationships=relationships,
+        hierarchy_labels=hierarchy_labels,
+        document_relationships=document_relationships,
+    )
 
 
 def _now() -> datetime:
@@ -210,11 +297,17 @@ async def extract_column(
                 document,
                 semantic_search=bool(semantic),
                 text_is_synthetic=context.index.text_is_synthetic,
+                relationships=context.index.has_relationships,
+                document_relationships=bool(context.index.document_relationships),
             ),
             # ``target`` is built at runtime, so its static type is unknown.
             output_type=ToolOutput(cast(Any, Optional[target]), name=OUTPUT_TOOL_NAME),
             deps_type=ExtractionDeps,
-            tools=build_tools(semantic_search=bool(semantic)),
+            tools=build_tools(
+                semantic_search=bool(semantic),
+                relationships=context.index.has_relationships,
+                document_relationships=bool(context.index.document_relationships),
+            ),
             model_settings=settings,
             retries=AgentRetries(output=config.output_retries),
         )

@@ -2,9 +2,9 @@
 
 A source surfaces fieldsets, documents, document text and annotations —
 structural and non-structural, linked by ``parent_id`` into hierarchies.
-Semantic search is optional. Anything that can implement these few methods
-(the OpenContracts GraphQL API, a static export, another document store)
-can feed the extraction runner.
+Relationships, semantic search and the PAWLS token layer are optional. Anything that can
+implement these few methods (the OpenContracts GraphQL API, a static export,
+another document store) can feed the extraction runner.
 """
 
 from __future__ import annotations
@@ -13,7 +13,15 @@ import abc
 from dataclasses import dataclass
 from types import TracebackType
 
-from oc_extract.models import Annotation, Document, ExtractTarget, Fieldset
+from oc_extract.layout import RawPawls
+from oc_extract.models import (
+    Annotation,
+    Document,
+    DocumentRelationship,
+    ExtractTarget,
+    Fieldset,
+    Relationship,
+)
 
 
 class SourceError(RuntimeError):
@@ -91,6 +99,36 @@ class DocumentSource(abc.ABC):
         ``corpus_id`` scopes non-structural annotations, which belong to a
         corpus; structural annotations are shared across corpora.
         """
+
+    async def get_relationships(
+        self, document: Document, corpus_id: str | None
+    ) -> list[Relationship]:
+        """Relationships with an endpoint among the document's annotations.
+
+        Optional; scoped like :meth:`get_annotations`. Raise ``SourceError``
+        if they exist but cannot be read; the document is then indexed
+        without them.
+        """
+        return []
+
+    async def get_document_relationships(
+        self, document: Document, corpus_id: str | None
+    ) -> list[DocumentRelationship]:
+        """Links between this document and others, with their ``data``.
+
+        Optional; raise ``SourceError`` if they exist but cannot be read.
+        """
+        return []
+
+    async def get_pawls_pages(self, document: Document) -> RawPawls | None:
+        """The document's PAWLS token layer, or ``None`` when it has none.
+
+        Either stored form: the v1 page list or the compact v2 object. With it,
+        PDF annotations positioned by token are placed exactly and grounded
+        values carry bounding boxes. Raise ``SourceError`` if the layer exists
+        but cannot be read; the document is then indexed without it.
+        """
+        return None
 
     async def semantic_search(
         self,

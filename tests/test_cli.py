@@ -155,7 +155,7 @@ def test_invalid_requests_exit_with_an_error(args, message, capsys):
 def test_exactly_one_source(tmp_path, capsys, monkeypatch):
     monkeypatch.setenv("OC_API_URL", "https://contracts.example.com")
     assert run_bundle(tmp_path) == EXIT_ERROR
-    assert "exactly one of --api-url or --bundle" in capsys.readouterr().err
+    assert "exactly one of --api-url, --bundle or --oc-export" in capsys.readouterr().err
     monkeypatch.delenv("OC_API_URL")
     assert main(["fieldset", "--fieldset", "fs-nda"]) == EXIT_ERROR
 

@@ -16,15 +16,23 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from oc_extract.constants import DEFAULT_EXTRACT_TASK_NAME, RECORD_SCHEMA_VERSION
+from oc_extract.layout import PageSize
 
 
 class Annotation(BaseModel):
     """A span of a document: structural (parser output) or user/analyzer made.
 
     ``parent_id`` links annotations into the hierarchy the agent traverses
-    (section → subsection → paragraph). ``char_start`` / ``char_end`` are
-    offsets into the document text when the source knows them; the
-    :class:`~oc_extract.index.DocumentIndex` locates the rest itself.
+    (section → subsection → paragraph).
+
+    ``annotation_json`` is the annotation's native OpenContracts position,
+    kept as stored: PDF token references (v1 ``tokensJsons`` or compact v2,
+    each page with its bounding box) or a ``{start, end, text}`` character
+    span. ``char_start`` / ``char_end`` are offsets into the document text
+    when the source knows them directly. The
+    :class:`~oc_extract.index.DocumentIndex` derives exact character spans
+    from either, given the document's PAWLS layer for token positions, and
+    locates the rest by their text.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -40,6 +48,46 @@ class Annotation(BaseModel):
     long_description: str | None = None
     char_start: int | None = None
     char_end: int | None = None
+    annotation_json: dict[str, Any] | None = None
+    content_modalities: tuple[str, ...] = ()
+    link_url: str | None = None
+
+
+class Relationship(BaseModel):
+    """A labelled link from source annotations to target annotations.
+
+    OpenContracts' annotation ``Relationship`` (export:
+    ``OpenContractsRelationshipPythonType``). Endpoints may lie in other
+    documents. ``OC_PARENT_CHILD`` rows (and any other configured hierarchy
+    label) also shape the annotation tree when ``parent_id`` is absent.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    label: str | None = None
+    source_annotation_ids: tuple[str, ...] = ()
+    target_annotation_ids: tuple[str, ...] = ()
+    structural: bool = False
+
+
+class DocumentRelationship(BaseModel):
+    """A link between two documents (OpenContracts ``DocumentRelationship``).
+
+    ``relationship_type`` is ``RELATIONSHIP`` (its meaning is the label) or
+    ``NOTES``. ``data`` is the relationship's JSON payload, kept verbatim.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    relationship_type: str = "RELATIONSHIP"
+    label: str | None = None
+    source_document_id: str
+    target_document_id: str
+    source_document_title: str | None = None
+    target_document_title: str | None = None
+    data: Any = None
 
 
 class Document(BaseModel):
@@ -119,7 +167,16 @@ SETTLED_STATUSES = frozenset({ExtractionStatus.COMPLETED, ExtractionStatus.NOT_F
 
 
 class GroundedSpan(BaseModel):
-    """Where an extracted string was found in the document text."""
+    """Where an extracted string was found in the document text.
+
+    ``annotation_type`` / ``page`` / ``annotation_json`` give the same
+    location in OpenContracts' native form, ready to highlight or import as
+    an annotation: ``TOKEN_LABEL`` with per-page ``bounds`` and
+    ``tokensJsons`` when the document's PAWLS layer matches its text,
+    otherwise ``SPAN_LABEL`` with ``{start, end, text}``. They are ``None``
+    when the text was rebuilt from annotations, so offsets have no native
+    counterpart.
+    """
 
     query_text: str
     matched_text: str
@@ -129,6 +186,13 @@ class GroundedSpan(BaseModel):
     match_quality: float
     #: Most specific annotations that contain the match.
     annotation_ids: list[str] = Field(default_factory=list)
+    annotation_type: str | None = None
+    #: First page of a token location (``None`` for character spans).
+    page: int | None = None
+    annotation_json: dict[str, Any] | None = None
+    #: ``{"width", "height"}`` in PDF points for each page key of a token
+    #: location, so clients can scale its ``bounds``.
+    page_sizes: dict[str, PageSize] | None = None
 
 
 class TokenUsage(BaseModel):

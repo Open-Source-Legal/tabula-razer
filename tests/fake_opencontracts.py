@@ -18,7 +18,7 @@ import base64
 import json
 import os
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -37,6 +37,8 @@ SCHEMA_PATH = Path(
 API_HOST = "contracts.test"
 STORAGE_HOST = "storage.test"
 TOKEN = "jwt-for-tests"
+#: The server's relay connection ceiling (``RELAY_CONNECTION_MAX_LIMIT``).
+RELAY_MAX_LIMIT = 100
 SemanticRanker = Callable[[BundleDocument, str], list[tuple[str, float]]]
 
 
@@ -68,6 +70,27 @@ def _offset(cursor: str | None) -> int:
     if not cursor:
         return 0
     return int(base64.b64decode(cursor).decode().split(":")[1]) + 1
+
+
+def compact_pawls(pages: Any) -> Any:
+    """The server's compact v2 PAWLS layout (``utils/compact_pawls.py``)."""
+    if not isinstance(pages, list):
+        return pages
+    return {
+        "v": 2,
+        "p": [
+            {
+                "w": page["page"]["width"],
+                "h": page["page"]["height"],
+                "t": [
+                    [t["x"], t["y"], t["width"], t["height"], t["text"]]
+                    + ([{"p": t.get("image_path", "")}] if t.get("is_image") else [])
+                    for t in page["tokens"]
+                ],
+            }
+            for page in pages
+        ],
+    }
 
 
 def word_overlap_ranker(
@@ -106,6 +129,7 @@ class FakeOpenContracts:
         self.broken_documents: set[str] = set()
         self.unreadable_corpora: set[str] = set()
         self.unreadable_documents: set[str] = set()
+        self.relationship_lookups: dict[str, Any] = {}
 
         self._ids: dict[tuple[str, str], int] = {}
         self._docs = {d.id: d for d in bundle.documents}
@@ -145,6 +169,8 @@ class FakeOpenContracts:
             self.pk("DocumentType", document.id)
             for annotation in document.annotations:
                 self.pk("AnnotationType", annotation.id)
+            for relationship in document.relationships:
+                self.pk("RelationshipType", relationship.id)
         for corpus in self._corpora:
             self.pk("CorpusType", corpus)
         for extract in self.bundle.extracts:
@@ -164,6 +190,11 @@ class FakeOpenContracts:
             return f"http://{API_HOST}{path}"
         return f"https://{STORAGE_HOST}{path}?X-Amz-Signature=abc123"
 
+    def pawls_url(self, document: BundleDocument) -> str | None:
+        if document.pawls_file_content is None:
+            return None
+        return f"/media/documents/{self.pk('DocumentType', document.id)}.pawls"
+
     def _document(self, document: BundleDocument) -> dict[str, Any]:
         def all_annotations(_info: Any, corpusId: str | None = None, **_: Any):
             if document.id in self.broken_documents:
@@ -175,13 +206,76 @@ class FakeOpenContracts:
                 if a.corpus_id is None or a.corpus_id == corpus
             ]
 
+        def all_relationships(_info: Any, corpusId: str | None = None, **_: Any):
+            corpus = self._from_gid("CorpusType", corpusId)
+            return [
+                self._relationship(r)
+                for r in document.relationships
+                if r.corpus_id is None or r.corpus_id == corpus
+            ]
+
+        def all_doc_relationships(_info: Any, corpusId: str | None = None, **_: Any):
+            corpus = self._from_gid("CorpusType", corpusId)
+            return [
+                {
+                    "id": self.gid("DocumentRelationshipType", link.id),
+                    "relationshipType": link.relationship_type,
+                    "data": link.data,
+                    "annotationLabel": (
+                        {"text": link.label, "labelType": "DOC_TYPE_LABEL"} if link.label else None
+                    ),
+                    "sourceDocument": self._document(self._docs[link.source_document_id]),
+                    "targetDocument": self._document(self._docs[link.target_document_id]),
+                }
+                for link in self.bundle.document_relationships
+                if document.id in (link.source_document_id, link.target_document_id)
+                and (link.corpus_id is None or link.corpus_id == corpus)
+            ]
+
         return {
             "id": self.gid("DocumentType", document.id),
+            "allRelationships": all_relationships,
+            "allDocRelationships": all_doc_relationships,
             "title": document.title,
             "fileType": document.file_type or "application/pdf",
             "pageCount": document.page_count or 1,
             "txtExtractFile": lambda _info: self.text_url(document),
+            "pawlsParseFile": lambda _info: self.pawls_url(document),
             "allAnnotations": all_annotations,
+        }
+
+    def _endpoints(self, annotation_ids: Sequence[str]) -> Callable[..., dict[str, Any]]:
+        """A relay connection over annotation ids, capped like the server's."""
+
+        def connection(_info: Any, first: int | None = None, after: str | None = None, **_: Any):
+            start = _offset(after)
+            size = min(first or RELAY_MAX_LIMIT, RELAY_MAX_LIMIT)
+            page = list(annotation_ids)[start : start + size]
+            return {
+                "pageInfo": {
+                    "hasNextPage": start + size < len(annotation_ids),
+                    "endCursor": _cursor(start + len(page) - 1) if page else None,
+                },
+                "edges": [
+                    {"node": {"id": self.gid("AnnotationType", i)}, "cursor": _cursor(start + n)}
+                    for n, i in enumerate(page)
+                ],
+            }
+
+        return connection
+
+    def _relationship(self, relationship: Any) -> dict[str, Any]:
+        self.relationship_lookups[relationship.id] = relationship
+        return {
+            "id": self.gid("RelationshipType", relationship.id),
+            "structural": relationship.structural,
+            "relationshipLabel": (
+                {"text": relationship.label, "labelType": "RELATIONSHIP_LABEL"}
+                if relationship.label
+                else None
+            ),
+            "sourceAnnotations": self._endpoints(relationship.source_annotation_ids),
+            "targetAnnotations": self._endpoints(relationship.target_annotation_ids),
         }
 
     def _annotation(self, annotation: Any) -> dict[str, Any]:
@@ -192,6 +286,9 @@ class FakeOpenContracts:
             "structural": annotation.structural,
             "annotationType": "SPAN_LABEL",
             "longDescription": annotation.long_description,
+            "json": annotation.annotation_json,
+            "linkUrl": annotation.link_url,
+            "contentModalities": list(annotation.content_modalities) or None,
             "parent": (
                 {"id": self.gid("AnnotationType", annotation.parent_id)}
                 if annotation.parent_id
@@ -290,6 +387,12 @@ class FakeOpenContracts:
                 else None
             )
 
+        def relationship(_info: Any, id: str) -> dict[str, Any] | None:
+            found = self.relationship_lookups.get(
+                self._from_gid("RelationshipType", id) or ""
+            )
+            return self._relationship(found) if found else None
+
         def semantic_search(_info: Any, query: str, **kwargs: Any) -> list[dict]:
             found = self._docs.get(
                 self._from_gid("DocumentType", kwargs.get("documentId")) or ""
@@ -311,6 +414,7 @@ class FakeOpenContracts:
             "documents": documents,
             "corpus": corpus,
             "document": document,
+            "relationship": relationship,
             "semanticSearch": semantic_search,
         }
 
@@ -323,10 +427,17 @@ class FakeOpenContracts:
         if self.fail_with:
             return httpx.Response(self.fail_with.pop(0), text="upstream unavailable")
         if request.url.path.startswith("/media/documents/"):
-            pk = int(request.url.path.rsplit("/", 1)[1].split(".")[0])
+            name = request.url.path.rsplit("/", 1)[1]
+            pk = int(name.split(".")[0])
             for document in self.bundle.documents:
-                if self.pk("DocumentType", document.id) == pk:
-                    return httpx.Response(200, content=(document.text or "").encode())
+                if self.pk("DocumentType", document.id) != pk:
+                    continue
+                if name.endswith(".pawls"):
+                    # The server stores PAWLS compacted.
+                    return httpx.Response(
+                        200, json=compact_pawls(document.pawls_file_content)
+                    )
+                return httpx.Response(200, content=(document.text or "").encode())
             return httpx.Response(404)
         if request.url.path != "/graphql/" or request.method != "POST":
             return httpx.Response(404)

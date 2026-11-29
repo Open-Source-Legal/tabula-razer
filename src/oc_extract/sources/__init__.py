@@ -8,6 +8,7 @@ from oc_extract.sources.base import (
 )
 from oc_extract.sources.bundle import Bundle, BundleSource
 from oc_extract.sources.graphql import OpenContractsGraphQLSource
+from oc_extract.sources.oc_export import OpenContractsExportSource
 
 __all__ = [
     "Bundle",
@@ -15,6 +16,7 @@ __all__ = [
     "DocumentSelection",
     "DocumentSource",
     "NotFoundError",
+    "OpenContractsExportSource",
     "OpenContractsGraphQLSource",
     "SourceError",
 ]
