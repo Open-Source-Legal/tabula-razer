@@ -1,0 +1,99 @@
+# API subset for Tabula Razer's GraphQL integration tests.
+# Source: Open-Source-Legal/OpenContracts@741e00de8cf2959be5a3147473d2fd1001a44eb2
+# config/graphql/schema.graphql (MIT). Run with OC_GRAPHQL_SCHEMA to
+# test against the full upstream SDL.
+
+type Query {
+  corpus(id: ID!): CorpusType
+  document(id: ID): DocumentType
+  documents(offset: Int, before: String, after: String, first: Int, last: Int, description: String, description_Contains: String, id: ID, title: String, title_Contains: String, companySearch: String, hasPdf: Boolean, hasAnnotationsWithIds: String, inCorpusWithId: String, inFolderId: String, hasLabelWithTitle: String, hasLabelWithId: String, textSearch: String, includeCaml: Boolean): DocumentTypeConnection
+  extract(id: ID!): ExtractType
+  fieldset(id: ID!): FieldsetType
+  semanticSearch(query: String!, corpusId: ID, documentId: ID, modalities: [String], labelText: String, rawTextContains: String, limit: Int = 50, offset: Int = 0): [SemanticSearchResultType]
+}
+
+type CorpusType {
+  id: ID!
+  documents(before: String, after: String, first: Int, last: Int): DocumentTypeConnection
+}
+
+type DocumentTypeConnection {
+  pageInfo: PageInfo!
+  edges: [DocumentTypeEdge]!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type DocumentTypeEdge {
+  node: DocumentType
+}
+
+type DocumentType {
+  id: ID!
+  title: String
+  fileType: String!
+  pageCount: Int!
+  txtExtractFile: String
+  allAnnotations(corpusId: ID, analysisId: ID, isStructural: Boolean): [AnnotationType]
+}
+
+type AnnotationType {
+  id: ID!
+  rawText: String
+  page: Int!
+  structural: Boolean!
+  annotationType: String
+  longDescription: String
+  parent: AnnotationType
+  annotationLabel: AnnotationLabelType
+}
+
+type AnnotationLabelType {
+  text: String!
+  labelType: AnnotationsAnnotationLabelLabelTypeChoices!
+}
+
+enum AnnotationsAnnotationLabelLabelTypeChoices {
+  RELATIONSHIP_LABEL
+  DOC_TYPE_LABEL
+  TOKEN_LABEL
+  SPAN_LABEL
+}
+
+type ExtractType {
+  id: ID!
+  name: String!
+  fieldset: FieldsetType!
+  corpus: CorpusType
+  fullDocumentList: [DocumentType]
+}
+
+type FieldsetType {
+  id: ID!
+  name: String!
+  description: String!
+  fullColumnList: [ColumnType]
+}
+
+type ColumnType {
+  id: ID!
+  name: String!
+  query: String
+  matchText: String
+  mustContainText: String
+  outputType: String!
+  limitToLabel: String
+  instructions: String
+  extractIsList: Boolean!
+  isManualEntry: Boolean!
+  taskName: String!
+  displayOrder: Int!
+}
+
+type SemanticSearchResultType {
+  annotation: AnnotationType!
+  similarityScore: Float!
+}
