@@ -24,7 +24,7 @@ compatible API and get one JSONL file per column::
     asyncio.run(main())
 """
 
-__version__ = "0.1.0b1"
+__version__ = "0.1.0b2"
 
 from oc_extract.engine import (  # noqa: E402
     DocumentContext,
@@ -40,6 +40,7 @@ from oc_extract.models import (  # noqa: E402
     ExtractionStatus,
     Fieldset,
 )
+from oc_extract.layout import LayoutIndex  # noqa: E402
 from oc_extract.runner import (  # noqa: E402
     ConfigurationError,
     RunResult,
@@ -50,6 +51,7 @@ from oc_extract.sources import (  # noqa: E402
     DocumentSelection,
     DocumentSource,
     NotFoundError,
+    OpenContractsExportSource,
     OpenContractsGraphQLSource,
     SourceError,
 )
@@ -68,7 +70,9 @@ __all__ = [
     "ExtractionRecord",
     "ExtractionStatus",
     "Fieldset",
+    "LayoutIndex",
     "NotFoundError",
+    "OpenContractsExportSource",
     "OpenContractsGraphQLSource",
     "RunResult",
     "SourceError",

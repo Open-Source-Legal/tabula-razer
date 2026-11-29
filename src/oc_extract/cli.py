@@ -14,6 +14,10 @@ Examples::
     tabula-razer run --bundle bundle.json --fieldset fs-1 --corpus c-1 \\
         --output-dir out/ --model test
 
+    # an OpenContracts corpus export as it is, fieldsets from a JSON file
+    tabula-razer run --oc-export corpus.zip --fieldsets fieldsets.json \\
+        --fieldset fs-1 --corpus 7 --output-dir out/
+
 ``run`` prints the JSONL paths (one per extracted column) on stdout;
 progress and the summary go to stderr.
 """
@@ -34,6 +38,7 @@ from oc_extract.constants import (
     DEFAULT_AUTH_SCHEME,
     DEFAULT_CONCURRENCY,
     DEFAULT_EXTRACT_MODEL,
+    DEFAULT_HIERARCHY_LABELS,
     DEFAULT_SIMILARITY_TOP_K,
     EXTRACT_AGENT_REQUEST_LIMIT,
     EXTRACT_FULL_TEXT_CHAR_LIMIT,
@@ -47,6 +52,7 @@ from oc_extract.sources import (
     BundleSource,
     DocumentSelection,
     DocumentSource,
+    OpenContractsExportSource,
     OpenContractsGraphQLSource,
     SourceError,
 )
@@ -69,6 +75,17 @@ def _add_source_arguments(parser: argparse.ArgumentParser) -> None:
         help=f"OpenContracts base URL or GraphQL endpoint [${ENV_API_URL}]",
     )
     group.add_argument("--bundle", type=Path, help="Offline JSON bundle instead")
+    group.add_argument(
+        "--oc-export",
+        type=Path,
+        help="OpenContracts corpus export (ZIP, directory or data.json), read "
+        "natively; needs --fieldsets",
+    )
+    group.add_argument(
+        "--fieldsets",
+        type=Path,
+        help="JSON fieldsets for --oc-export (exports carry no extraction columns)",
+    )
     auth = parser.add_argument_group("authentication")
     auth.add_argument(
         "--token",
@@ -126,6 +143,21 @@ def _build_parser() -> argparse.ArgumentParser:
     run.add_argument("--no-semantic-search", action="store_true")
     run.add_argument("--no-grounding", action="store_true")
     run.add_argument(
+        "--hierarchy-label",
+        action="append",
+        default=[],
+        metavar="LABEL",
+        help="Relationship label to read as parent -> child edges where "
+        f"annotations have no parent_id (repeatable; {DEFAULT_HIERARCHY_LABELS[0]} "
+        "always applies)",
+    )
+    run.add_argument(
+        "--no-layout",
+        action="store_true",
+        help="Ignore PDF token layers (PAWLS): place annotations by text search "
+        "and ground values without bounding boxes",
+    )
+    run.add_argument(
         "--include-llm-log",
         action="store_true",
         help="Store each cell's full LLM message history in its record",
@@ -148,8 +180,14 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _source(args: argparse.Namespace) -> DocumentSource:
-    if bool(args.api_url) == bool(args.bundle):
-        raise ConfigurationError("Pass exactly one of --api-url or --bundle.")
+    if sum(bool(s) for s in (args.api_url, args.bundle, args.oc_export)) != 1:
+        raise ConfigurationError(
+            "Pass exactly one of --api-url, --bundle or --oc-export."
+        )
+    if bool(args.oc_export) != bool(args.fieldsets):
+        raise ConfigurationError("--oc-export and --fieldsets go together.")
+    if args.oc_export:
+        return OpenContractsExportSource.from_paths(args.oc_export, args.fieldsets)
     if args.bundle:
         return BundleSource.from_path(args.bundle)
     return OpenContractsGraphQLSource(
@@ -193,6 +231,10 @@ async def _run(args: argparse.Namespace) -> int:
         semantic_search=not args.no_semantic_search,
         ground_results=not args.no_grounding,
         include_llm_log=args.include_llm_log,
+        layout=not args.no_layout,
+        hierarchy_labels=tuple(
+            dict.fromkeys([*DEFAULT_HIERARCHY_LABELS, *args.hierarchy_label])
+        ),
     )
     async with _source(args) as source:
         result = await run_extraction(

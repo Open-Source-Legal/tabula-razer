@@ -5,7 +5,9 @@ groundable-string walker are ported from
 ``opencontractserver/utils/text_alignment.py`` and
 ``opencontractserver/utils/extraction_grounding.py::extract_groundable_strings``.
 Instead of creating server annotations, matches are reported as character
-spans plus the ids of the most specific annotations that contain them.
+spans plus the ids of the most specific annotations that contain them, and
+as the OpenContracts-native location of the same text (PDF token bounds when
+the PAWLS layer is in use), so a client can highlight it or import it.
 """
 
 from __future__ import annotations
@@ -326,11 +328,17 @@ def ground_value(
     queries = extract_groundable_strings(data)
     if not queries or not index.text:
         return []
-    spans = dict.fromkeys(index.span(annotation_id) for annotation_id in annotation_ids)
+    # Search the text the cited annotations cover, segment by segment, so a
+    # value is never grounded in a gap between an annotation's segments.
+    spans = dict.fromkeys(
+        segment
+        for annotation_id in annotation_ids
+        for segment in index.segments(annotation_id)
+    )
     alignments: dict[str, AlignmentResult] = {}
     remaining = queries
     for span in spans:
-        if span is None or span == (0, len(index.text)):
+        if span == (0, len(index.text)):
             continue
         start, end = span
         for hit in align_text_to_document(
@@ -349,21 +357,30 @@ def ground_value(
                 remaining, index.text, normalized=index.normalized_text
             )
         )
-    ordered_hits = (alignments[query] for query in queries if query in alignments)
-    return [
-        GroundedSpan(
-            query_text=hit.query_text,
-            matched_text=hit.matched_text,
-            char_start=hit.char_start,
-            char_end=hit.char_end,
-            match_type=hit.match_type.value,
-            match_quality=round(hit.match_quality, 4),
-            annotation_ids=[
-                annotation.id
-                for annotation in index.annotations_covering(
-                    hit.char_start, hit.char_end
-                )
-            ],
+    grounded: list[GroundedSpan] = []
+    for query in queries:
+        if query not in alignments:
+            continue
+        hit = alignments[query]
+        native = index.native_location(hit.char_start, hit.char_end)
+        grounded.append(
+            GroundedSpan(
+                query_text=hit.query_text,
+                matched_text=hit.matched_text,
+                char_start=hit.char_start,
+                char_end=hit.char_end,
+                match_type=hit.match_type.value,
+                match_quality=round(hit.match_quality, 4),
+                annotation_ids=[
+                    annotation.id
+                    for annotation in index.annotations_covering(
+                        hit.char_start, hit.char_end
+                    )
+                ],
+                annotation_type=native.annotation_type if native else None,
+                page=native.page if native else None,
+                annotation_json=native.annotation_json if native else None,
+                page_sizes=native.page_sizes if native else None,
+            )
         )
-        for hit in ordered_hits
-    ]
+    return grounded

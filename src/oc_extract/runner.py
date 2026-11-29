@@ -230,6 +230,8 @@ async def run_extraction(
             "full_text_char_limit": config.full_text_char_limit,
             "semantic_search": config.semantic_search,
             "ground_results": config.ground_results,
+            "layout": config.layout,
+            "hierarchy_labels": list(config.hierarchy_labels),
         },
         "started_at": started_at.isoformat(),
         "finished_at": None,
@@ -276,6 +278,8 @@ async def run_extraction(
                     document,
                     corpus_id,
                     semantic_search=config.semantic_search,
+                    layout=config.layout,
+                    hierarchy_labels=config.hierarchy_labels,
                 )
             except Exception as exc:  # noqa: BLE001 - recorded per cell
                 logger.error("Could not load document %s: %s", document.id, exc)
