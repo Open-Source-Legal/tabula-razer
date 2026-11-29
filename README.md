@@ -215,3 +215,14 @@ The tests make no network or LLM calls:
 Set `OC_GRAPHQL_SCHEMA` to the path of an OpenContracts checkout's
 `config/graphql/schema.graphql` to run the same tests against its full
 GraphQL contract.
+
+## Publishing
+
+PyPI Trusted Publishing uses project `tabula-razer`, GitHub owner
+`Open-Source-Legal`, repository `tabula-razer`, workflow `publish.yml`,
+and environment `pypi`.
+
+Publish a GitHub release tagged with the package version prefixed by `v`,
+such as `v0.1.0b1`. The workflow runs CI on that commit, builds and checks
+the wheel and source distribution, then uploads them to PyPI using OIDC.
+Run the workflow manually to build and validate the GitHub Actions artifact.
