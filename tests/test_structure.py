@@ -3,6 +3,8 @@ calculator, as pure functions."""
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from oc_extract.calc import (
@@ -164,6 +166,75 @@ def resolve(reference: str) -> str:
     return AGREEMENT[target.start : end].strip()
 
 
+BODY_NUMBERS = (
+    "2.05 Prepayments\n"
+    "(a) Optional. The Borrower may prepay:\n"
+    "(i) in whole; or\n"
+    "(ii) in part, on\n"
+    "30 days notice and within\n"
+    "3 Business Days after the request is made by the Agent in writing to the Borrower.\n"
+    "Price | Quantity\n"
+    "1 | $30.00\n"
+    "(b) Mandatory. On a sale.\n"
+    "\n"
+    "2.06 Fees\n"
+    "(a) A fee.\n"
+    "(b) Another.\n"
+    "\n"
+    "3. TERM\n"
+    "Three years.\n"
+)
+
+
+def provision(text: str, reference: str) -> str | None:
+    parsed = parse_reference(reference)
+    [target, *_] = find_reference_targets(text, parsed)
+    end = target_end(text, parsed, target)
+    if not parsed.parts:
+        return text[target.start : end].strip()
+    narrowed = find_subpart(text, target.start, end, parsed.parts)
+    return None if narrowed is None else text[narrowed[0] : narrowed[1]]
+
+
+def test_numbers_in_the_body_do_not_end_a_provision():
+    # "30 days", "3 Business Days" and the table row "1 | $30.00" start
+    # lines without starting a provision; "2.06" and "3. TERM" do.
+    whole = provision(BODY_NUMBERS, "Section 2.05")
+    assert whole.startswith("2.05 Prepayments") and whole.endswith("(b) Mandatory. On a sale.")
+    assert provision(BODY_NUMBERS, "2.06") == "2.06 Fees\n(a) A fee.\n(b) Another."
+    assert provision(BODY_NUMBERS, "Section 3") == "3. TERM\nThree years."
+
+
+def test_a_sub_part_keeps_its_own_nested_parts():
+    part = provision(BODY_NUMBERS, "2.05(a)")
+    assert part.startswith("(a) Optional.") and "(ii) in part" in part and "1 | $30.00" in part
+    assert "(b) Mandatory" not in part
+    assert provision(BODY_NUMBERS, "2.05(a)(i)") == "(i) in whole; or"
+    assert provision(BODY_NUMBERS, "2.05(a)(ii)").startswith("(ii) in part, on\n30 days notice")
+    assert provision(BODY_NUMBERS, "2.05(b)") == "(b) Mandatory. On a sale."
+    assert provision(BODY_NUMBERS, "Section 2.06(b)") == "(b) Another."
+    assert provision(BODY_NUMBERS, "2.06(c)") is None
+    # "(i)" may be the letter after (h) or the first numeral: both followers end it.
+    lettered = "9.1 List\n(h) eighth\n(i) ninth\n(j) tenth\n"
+    assert provision(lettered, "9.1(i)") == "(i) ninth"
+    numbered = "9.2 List\n(1) first\n(2) second\n(3) third\n"
+    assert provision(numbered, "9.2(2)") == "(2) second"
+
+
+def test_contents_entries_and_long_lines():
+    text = "2.05 Prepayments\t12\n2.05 Prepayments ..... 12\n2.05 Prepayments    12\n\n2.05 Prepayments\nBody.\n"
+    targets = find_reference_targets(text, parse_reference("2.05"))
+    assert [t.score for t in targets] == [3, 0, 0, 0]
+    assert text[targets[0].start :].startswith("2.05 Prepayments\nBody.")
+    # A heading that ends in a number is not a contents entry.
+    assert find_reference_targets("Schedule 1\nRates.", parse_reference("Schedule 1"))[0].score == 3
+    # Neither a very long line nor a text without blank lines is slow to read.
+    started = time.monotonic()
+    find_reference_targets("2.05" + " " * 20_000 + "x", parse_reference("2.05"))
+    assert len(find_definitions('"Fee" means ten dollars. ' * 20_000)) == 20_000
+    assert time.monotonic() - started < 5
+
+
 def test_reference_targets_span_the_whole_provision():
     # "2.1" is not "2.10", and a provision ends at its next sibling.
     assert resolve("Section 2.1") == "2.1 Fees. The Customer shall pay the fees in Schedule B."
@@ -314,8 +385,9 @@ def test_rows_are_rebuilt_from_token_boxes():
         ("0.1 + 0.2", 0.3),
         ("-(3) + +2", -1),
         ("2 ** 10", 1024),
-        ("7 // 2 + 7 % 2", 4),
+        ("7 // 2", 3),
         ("round(57421.875, 2)", 57421.88),
+        ("round(1234567, -3)", 1235000),
         ("round(2.5)", 2),
         ("abs(-5)", 5),
         ("max(1, 2.5, 2)", 2.5),
@@ -338,7 +410,14 @@ def test_arithmetic_is_evaluated(expression, expected):
         ("1 / 0", "Division by zero"),
         ("48,000 * 12 +", "Not a valid expression"),
         ("$48000 * 12", "Not a valid expression"),
-        ("5%", "Not a valid expression"),
+        ("5%", "% is not supported"),
+        # Read as modulo this would silently give 0.
+        ("48000 * 5% - 100", "% is not supported"),
+        ("7 % 2", "% is not supported"),
+        # Would spend minutes building a power of ten.
+        ("round(5, -10000000)", "whole number of digits"),
+        ("round(5, 10 ** 9)", "whole number of digits"),
+        ("round(5.5, 1.5)", "whole number of digits"),
         ("__import__('os').system('true')", "Unsupported"),
         ("os.getcwd()", "Unsupported function"),
         ("rate * 12", "Unsupported syntax (Name)"),
@@ -352,6 +431,9 @@ def test_arithmetic_is_evaluated(expression, expected):
         ("5 | 3", "Unsupported operator BitOr"),
         (f"2 ** {MAX_CALCULATION_EXPONENT + 1}", "exponent is too large"),
         ("10.0 ** 1000", "too large"),
+        ("9 ** 999", "too large"),
+        ("((9 ** 99) ** 99) ** 99", "too large"),
+        ("-(10 ** 31)", "too large"),
         ("(-8) ** 0.5", "not a real number"),
         ("sqrt(-1)", "Cannot evaluate"),
         ("1" + "+1" * 120, "too many terms"),

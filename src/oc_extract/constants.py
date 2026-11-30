@@ -90,6 +90,11 @@ EVIDENCE_FUZZY_THRESHOLD = 0.9
 #: document for up to ``FUZZY_PER_QUERY_TIMEOUT_SECONDS`` each. Further
 #: quotes are checked exactly and whitespace/case-normalised only.
 MAX_EVIDENCE_FUZZY_LOOKUPS = 8
+#: Seconds one answer's quotes may take to check. Past it, the remaining
+#: quotes are checked exactly and normalised only.
+EVIDENCE_VERIFY_BUDGET_SECONDS = 10.0
+#: Annotation segments searched fuzzily for one quote before the whole text.
+MAX_EVIDENCE_FUZZY_SEGMENTS = 3
 #: Unverifiable quotes echoed back to the agent in one retry message.
 MAX_EVIDENCE_RETRY_QUOTES = 5
 #: Characters of a quote echoed back to the agent.
@@ -246,6 +251,12 @@ MAX_TEXT_SEARCH_LIMIT = 50
 TEXT_SEARCH_CONTEXT_CHARS = 150
 #: Characters of a match itself shown by ``search_text``.
 MAX_TEXT_SEARCH_MATCH_CHARS = 300
+#: Seconds one ``search_text`` call may spend matching. The pattern comes
+#: from the model, which reads untrusted text, so its cost is not trusted.
+TEXT_SEARCH_TIMEOUT_SECONDS = 2.0
+#: Matches one ``search_text`` call examines before it stops and gives a
+#: place to resume, however many of them fall outside the column's scope.
+MAX_TEXT_SEARCH_SCANNED = 2_000
 #: Ceilings of ``read_table``.
 MAX_TABLE_ROWS = 200
 MAX_TABLE_CHARS = 12_000
@@ -261,6 +272,10 @@ TABLE_LABEL_HINTS: tuple[str, ...] = ("table",)
 MAX_EXPRESSION_CHARS = 500
 MAX_EXPRESSION_NODES = 200
 MAX_CALCULATION_EXPONENT = 1_000
+#: Largest magnitude a calculation may reach, also in an intermediate step.
+MAX_CALCULATION_MAGNITUDE = 1e30
+#: Largest number of decimal places ``round`` accepts, either side of zero.
+MAX_ROUND_DIGITS = 12
 #: Decimal places a calculation result is rounded to (float noise only).
 CALCULATION_PRECISION = 10
 #: Relative difference within which a claimed result equals a computed one.

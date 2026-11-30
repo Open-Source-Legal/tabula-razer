@@ -38,11 +38,14 @@ from __future__ import annotations
 import logging
 import math
 import re
+import time
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Iterator
 from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any
+
+import regex as timed_regex
 
 from oc_extract.constants import (
     CHUNK_HEADING_LABEL,
@@ -56,6 +59,7 @@ from oc_extract.constants import (
     MAX_REGEX_PATTERN_CHARS,
     MAX_SUBTREE_TEXT_CHARS,
     MAX_TEXT_SEARCH_LIMIT,
+    MAX_TEXT_SEARCH_SCANNED,
     OC_SUBTREE_GROUP_LABEL,
     RELATIONSHIP_SOURCE,
     RELATIONSHIP_TARGET,
@@ -68,6 +72,7 @@ from oc_extract.constants import (
     SPAN_LABEL,
     SYNTHETIC_TEXT_SEPARATOR,
     TABLE_LABEL_HINTS,
+    TEXT_SEARCH_TIMEOUT_SECONDS,
     TOKEN_LABEL,
 )
 from oc_extract.grounding import NormalizedText, normalize_text
@@ -141,10 +146,16 @@ class TextSearchResult:
     next_start: int | None = None
     #: Matches left out because they lie outside the column's scope.
     out_of_scope: int = 0
+    #: The time limit ended the search before the end of the text.
+    timed_out: bool = False
 
 
 class TextSearchError(ValueError):
     """The pattern cannot be searched for."""
+
+
+#: The clock ``search_text`` keeps its time limit by.
+_now = time.monotonic
 
 
 _TOKEN_RE = re.compile(r"\w+")
@@ -726,6 +737,8 @@ class DocumentIndex:
             return []
         targets = find_reference_targets(self.text, parsed)
         seen = {target.start for target in targets}
+        #: Targets found through an annotation, inside a line of the text.
+        inline: set[int] = set()
         pattern = heading_pattern(parsed)
         for annotation_id, annotation in self._by_id.items():
             span = self.span(annotation_id)
@@ -735,6 +748,7 @@ class DocumentIndex:
                 # A provision that does not start its own line in the text
                 # (a PDF text layer has no line breaks), found by annotation.
                 seen.add(span[0])
+                inline.add(span[0])
                 line_end = self.text.find("\n", span[0], span[1])
                 targets.append(
                     ReferenceTarget(span[0], span[1] if line_end == -1 else line_end, 1)
@@ -743,11 +757,25 @@ class DocumentIndex:
         hits: list[ReferenceHit] = []
         for target in targets:
             heading_id = self._annotation_starting_at(target.start)
-            end = target_end(self.text, parsed, target)
-            if heading_id is not None:
-                # The annotation tree knows the provision's extent better
-                # than line shapes do, when the provision has children.
-                end = max(end, self._subtree_extent_end(heading_id))
+            own = self.span(heading_id) if heading_id is not None else None
+            if heading_id is not None and (
+                target.start in inline or (own is not None and own[1] < target.line_end)
+            ):
+                # The annotation is part of a longer line (a PDF text layer
+                # has no line breaks), so lines say nothing about where the
+                # provision ends: it is what the annotation, and anything
+                # nested in it, covers.
+                end = self._subtree_extent_end(heading_id)
+            elif (
+                heading_id is not None
+                and heading_id not in self.synthetic_annotation_ids
+                and self.children(heading_id)
+            ):
+                # A source's own tree knows a section's extent better than
+                # the shapes of its lines do.
+                end = self._subtree_extent_end(heading_id)
+            else:
+                end = target_end(self.text, parsed, target)
             start = target.start
             found = True
             if parsed.parts:
@@ -792,13 +820,21 @@ class DocumentIndex:
     ) -> TextSearchResult:
         """Matches of ``pattern`` in the raw text, in order, with offsets.
 
-        ``pattern`` is a Python regular expression, or literal text when
-        ``regex`` is false. Empty matches are skipped. With ``scope``, a
-        match counts only when an annotation in scope contains it.
+        ``pattern`` is a regular expression in Python's syntax, or literal
+        text when ``regex`` is false. Empty matches are skipped. With
+        ``scope``, a match counts only when an annotation in scope contains
+        it.
+
+        The pattern is written by the model, which reads untrusted text, so
+        the work is bounded: matching stops after
+        ``TEXT_SEARCH_TIMEOUT_SECONDS`` (it runs on the ``regex`` engine,
+        which can be interrupted, and releases the interpreter lock
+        meanwhile) or ``MAX_TEXT_SEARCH_SCANNED`` matches, and the result
+        then says where to resume.
 
         Raises:
             TextSearchError: the pattern is empty, too long or not a valid
-                regular expression.
+                regular expression, or timed out before its first match.
         """
         if not pattern:
             raise TextSearchError("The pattern is empty")
@@ -806,30 +842,61 @@ class DocumentIndex:
             raise TextSearchError(
                 f"The pattern is longer than {MAX_REGEX_PATTERN_CHARS} characters"
             )
+        flags = timed_regex.MULTILINE | (timed_regex.IGNORECASE if ignore_case else 0)
         try:
-            compiled = re.compile(
-                pattern if regex else re.escape(pattern),
-                re.IGNORECASE | re.MULTILINE if ignore_case else re.MULTILINE,
+            compiled = timed_regex.compile(
+                pattern if regex else timed_regex.escape(pattern), flags
             )
-        except (re.error, RecursionError, OverflowError) as exc:
+        except (timed_regex.error, RecursionError, OverflowError) as exc:
             raise TextSearchError(f"Not a valid regular expression: {exc}") from exc
+        position = max(0, min(start, len(self.text)))
+        deadline = _now() + TEXT_SEARCH_TIMEOUT_SECONDS
         matches: list[TextMatch] = []
         out_of_scope = 0
+        scanned = 0
         next_start: int | None = None
-        for match in compiled.finditer(self.text, max(0, start)):
+        timed_out = False
+        iterator = compiled.finditer(
+            self.text, position, timeout=TEXT_SEARCH_TIMEOUT_SECONDS, concurrent=True
+        )
+        while True:
+            try:
+                match = next(iterator, None)
+            except TimeoutError:
+                timed_out = True
+                break
+            if match is None:
+                break
+            position = match.end()
             if match.start() == match.end():
+                # A pattern that can match nothing does so at every character.
+                if _now() >= deadline:
+                    timed_out = True
+                    break
                 continue
+            scanned += 1
             covering = self.annotations_covering(match.start(), match.end())
             if scope is not None and not any(a.id in scope for a in covering):
                 out_of_scope += 1
-                continue
-            if len(matches) >= limit:
+            elif len(matches) >= limit:
                 next_start = match.start()
                 break
-            matches.append(
-                TextMatch(match.start(), match.end(), covering[0].id if covering else None)
+            else:
+                matches.append(
+                    TextMatch(match.start(), match.end(), covering[0].id if covering else None)
+                )
+            if scanned >= MAX_TEXT_SEARCH_SCANNED or _now() >= deadline:
+                timed_out = _now() >= deadline
+                next_start = match.end() if match.end() < len(self.text) else None
+                break
+        if timed_out and not matches and next_start is None:
+            raise TextSearchError(
+                f"The pattern took longer than {TEXT_SEARCH_TIMEOUT_SECONDS:g} seconds "
+                "to match; use a simpler one"
             )
-        return TextSearchResult(matches, next_start, out_of_scope)
+        if timed_out and next_start is None and position < len(self.text):
+            next_start = position
+        return TextSearchResult(matches, next_start, out_of_scope, timed_out)
 
     def is_table(self, annotation_id: str) -> bool:
         """Whether an annotation is labelled as a table."""

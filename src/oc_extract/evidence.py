@@ -16,18 +16,32 @@ and ``steps``:
   or re-evaluated; calculations the agent ran but did not mention are
   appended, so they are always on record.
 
-The evidence and reasoning fields are read leniently: anything malformed in
-them is dropped rather than rejected, so they can never cost a cell its
-answer.
+The evidence, reasoning and declared-step fields are read leniently:
+anything malformed in them is dropped (a step's value becomes null) rather
+than rejected, so only the value itself can fail validation. Checking is
+bounded in time, since quotes and expressions are the model's and the model
+reads untrusted text.
 """
 
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Sequence
-from typing import Annotated, Any, Optional
+import difflib
+import math
+import time
+from collections.abc import Callable, Sequence
+from typing import Annotated, Any, Optional, cast
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, TypeAdapter, create_model
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    TypeAdapter,
+    ValidationError,
+    create_model,
+)
+from pydantic.json_schema import SkipJsonSchema
 
 from oc_extract.calc import (
     CalculationError,
@@ -42,7 +56,9 @@ from oc_extract.constants import (
     EVIDENCE_FUZZY_THRESHOLD,
     EVIDENCE_RETRY_QUOTE_CHARS,
     EVIDENCE_ROLES,
+    EVIDENCE_VERIFY_BUDGET_SECONDS,
     MAX_EVIDENCE_FUZZY_LOOKUPS,
+    MAX_EVIDENCE_FUZZY_SEGMENTS,
     MAX_EVIDENCE_RETRY_QUOTES,
     MAX_GROUNDABLE_STRINGS,
     MIN_ALIGNMENT_QUERY_LENGTH,
@@ -170,6 +186,13 @@ def _coerce_reasoning(value: Any) -> list[dict[str, Any]]:
                 result = None
         if isinstance(result, bool) or not isinstance(result, (int, float)):
             result = None
+        else:
+            try:
+                result = float(result)
+            except OverflowError:
+                result = None
+            if result is not None and not math.isfinite(result):
+                result = None
         claims.append(
             {
                 "statement": statement.strip() or f"Computed {expression}.",
@@ -182,6 +205,9 @@ def _coerce_reasoning(value: Any) -> list[dict[str, Any]]:
         )
     return claims
 
+
+#: An optional note kept on a parsed step and left out of the tool's schema.
+_HIDDEN_NOTE: Any = Annotated[Optional[str], cast(Any, SkipJsonSchema)()]
 
 EvidenceField = Annotated[list[EvidenceClaim], BeforeValidator(_coerce_evidence)]
 ReasoningField = Annotated[list[ReasoningClaim], BeforeValidator(_coerce_reasoning)]
@@ -233,17 +259,20 @@ def build_answer_model(target: Any, column: Column) -> type[BaseModel]:
             ),
         ),
     }
+    config: ConfigDict | None = None
     if column.steps:
         step_fields: dict[str, Any] = {}
+        adapters: list[TypeAdapter[Any]] = []
         for number, step in enumerate(column.steps, start=1):
             if not step.question.strip():
                 raise ValueError(f"Step {number} has no question")
             value_type: Any = Optional[step_type(step.output_type)]
+            adapters.append(TypeAdapter(value_type))
             step_model = create_model(
                 f"StepAnswer{number}",
                 value=(
                     value_type,
-                    Field(description=f"The answer to: {step.question}"),
+                    Field(default=None, description=f"The answer to: {step.question}"),
                 ),
                 evidence=(
                     StepEvidenceField,
@@ -252,12 +281,28 @@ def build_answer_model(target: Any, column: Column) -> type[BaseModel]:
                         description="Ids of the evidence that support this answer.",
                     ),
                 ),
+                # Why the value is null although the agent gave something.
+                problem=(_HIDDEN_NOTE, None),
             )
             step_fields[f"{_STEP_FIELD_PREFIX}{number}"] = (step_model, ...)
-        fields["steps"] = (
+        steps_model: Any = Annotated[
             create_model("DeclaredSteps", **step_fields),
-            Field(description="The answer to each declared sub-question, in order."),
+            BeforeValidator(_step_coercer(adapters)),
+        ]
+        fields["steps"] = (
+            steps_model,
+            Field(
+                default_factory=dict,
+                validate_default=True,
+                description="The answer to each declared sub-question, in order.",
+            ),
         )
+
+        def require_steps(schema: dict[str, Any]) -> None:
+            # Read leniently, but presented to the model as required.
+            schema.setdefault("required", []).append("steps")
+
+        config = ConfigDict(json_schema_extra=require_steps)
     fields[RESPONSE_FIELD] = (
         Optional[target],
         Field(
@@ -265,7 +310,56 @@ def build_answer_model(target: Any, column: Column) -> type[BaseModel]:
             "null if the document does not hold it."
         ),
     )
-    return create_model("ExtractionAnswer", **fields)
+    return create_model("ExtractionAnswer", __config__=config, **fields)
+
+
+def _step_coercer(adapters: Sequence[TypeAdapter[Any]]) -> Callable[[Any], dict[str, Any]]:
+    """Read whatever the agent sent as ``steps`` into one entry per step.
+
+    Accepts the ``step_<n>`` mapping, a list in step order, and bare values
+    in place of ``{"value": ...}``. A step that is missing, or whose value
+    does not fit its type, gets a null value and a ``problem`` saying why,
+    so the agent can be asked once to correct it and the cell completes
+    either way.
+    """
+
+    def coerce(raw: Any) -> dict[str, Any]:
+        if isinstance(raw, (list, tuple)):
+            raw = {f"{_STEP_FIELD_PREFIX}{n}": item for n, item in enumerate(raw, start=1)}
+        if not isinstance(raw, dict):
+            raw = {}
+        entries: dict[str, Any] = {}
+        for number, adapter in enumerate(adapters, start=1):
+            key = f"{_STEP_FIELD_PREFIX}{number}"
+            if key not in raw:
+                entries[key] = {"value": None, "problem": "no answer was given"}
+                continue
+            item = raw[key]
+            if not isinstance(item, dict) or "value" not in item:
+                item = {"value": item}
+            entry: dict[str, Any] = {"evidence": _id_list(item.get("evidence"))}
+            try:
+                entry["value"] = adapter.validate_python(item["value"])
+            except ValidationError as exc:
+                entry["value"] = None
+                entry["problem"] = "the value does not fit the step's type: " + "; ".join(
+                    error["msg"] for error in exc.errors()[:2]
+                )
+            entries[key] = entry
+        return entries
+
+    return coerce
+
+
+def step_problems(column: Column, answer: BaseModel) -> list[str]:
+    """What is wrong with the declared steps of ``answer``, one line per step."""
+    declared = getattr(answer, "steps", None)
+    problems: list[str] = []
+    for number in range(1, len(column.steps) + 1 if declared is not None else 1):
+        problem = getattr(getattr(declared, f"{_STEP_FIELD_PREFIX}{number}", None), "problem", None)
+        if problem:
+            problems.append(f"{_STEP_FIELD_PREFIX}{number}: {problem}")
+    return problems
 
 
 # ----------------------------------------------------------------------
@@ -284,6 +378,28 @@ def _accept(hit: AlignmentResult) -> bool:
     return hit.match_type is not MatchType.FUZZY or hit.match_quality >= EVIDENCE_FUZZY_THRESHOLD
 
 
+def _verbatim_in(
+    index: DocumentIndex, quote: str, segments: Sequence[tuple[int, int]]
+) -> AlignmentResult | None:
+    """``quote`` inside one of ``segments``: exactly, else normalised."""
+    document = index.text
+    for start, end in segments:
+        position = document.find(quote, start, end)
+        if position != -1:
+            return AlignmentResult(
+                quote, quote, position, position + len(quote), 1.0, MatchType.EXACT
+            )
+    if len(quote) < MIN_ALIGNMENT_QUERY_LENGTH:
+        return None
+    for start, end in segments:
+        span = index.normalized_text.find(quote, start)
+        if span is not None and span[1] <= end:
+            matched = document[span[0] : span[1]]
+            quality = difflib.SequenceMatcher(None, quote, matched, autojunk=False).ratio()
+            return AlignmentResult(quote, matched, span[0], span[1], quality, MatchType.NORMALIZED)
+    return None
+
+
 def locate_quote(
     index: DocumentIndex,
     quote: str,
@@ -293,14 +409,18 @@ def locate_quote(
 ) -> AlignmentResult | None:
     """Where ``quote`` occurs in the document, or ``None``.
 
-    The text of ``annotation_ids`` is tried first, segment by segment, so a
-    quote that occurs more than once is placed where the agent read it.
-    Then the whole text. Exact and normalised matches are looked for
-    everywhere before the fuzzy tier runs at all; ``fuzzy=False`` skips
-    that tier.
+    The text of ``annotation_ids`` is tried first, so a quote that occurs
+    more than once is placed where the agent read it; then the whole text.
+    Exact and normalised matches are looked for everywhere before the fuzzy
+    tier runs at all. That tier scans, so it is kept to the first few
+    annotation segments and then the whole text (``fuzzy=False`` skips it).
+
+    A quote shorter than the aligner's minimum says too little to be
+    searched for across the document: it is accepted only as an exact match
+    inside ``annotation_ids``.
     """
     text = quote.strip()
-    if len(text) < MIN_ALIGNMENT_QUERY_LENGTH or not index.text:
+    if not text or not index.text:
         return None
     segments = [
         segment
@@ -311,25 +431,29 @@ def locate_quote(
         )
         if segment != (0, len(index.text))
     ]
-    for enable_fuzzy in (False, True) if fuzzy else (False,):
-        for start, end in segments:
-            for hit in align_text_to_document(
-                [text],
-                index.text[start:end],
-                fuzzy_threshold=EVIDENCE_FUZZY_THRESHOLD,
-                enable_fuzzy=enable_fuzzy,
-            ):
-                if _accept(hit):
-                    return _shift(hit, start)
+    hit = _verbatim_in(index, text, segments)
+    if hit is not None or len(text) < MIN_ALIGNMENT_QUERY_LENGTH:
+        return hit
+    for hit in align_text_to_document(
+        [text], index.text, enable_fuzzy=False, normalized=index.normalized_text
+    ):
+        return hit
+    if not fuzzy:
+        return None
+    for start, end in segments[:MAX_EVIDENCE_FUZZY_SEGMENTS]:
         for hit in align_text_to_document(
-            [text],
-            index.text,
-            fuzzy_threshold=EVIDENCE_FUZZY_THRESHOLD,
-            enable_fuzzy=enable_fuzzy,
-            normalized=index.normalized_text,
+            [text], index.text[start:end], fuzzy_threshold=EVIDENCE_FUZZY_THRESHOLD
         ):
             if _accept(hit):
-                return hit
+                return _shift(hit, start)
+    for hit in align_text_to_document(
+        [text],
+        index.text,
+        fuzzy_threshold=EVIDENCE_FUZZY_THRESHOLD,
+        normalized=index.normalized_text,
+    ):
+        if _accept(hit):
+            return hit
     return None
 
 
@@ -344,11 +468,13 @@ def verify_evidence(
     ``read_annotation_ids`` are the annotations the agent opened, searched
     after the one a claim names. Only the first
     ``MAX_EVIDENCE_FUZZY_LOOKUPS`` quotes that are not found verbatim get a
-    fuzzy search, which bounds the time one answer can take to check.
+    fuzzy search, and none once ``EVIDENCE_VERIFY_BUDGET_SECONDS`` have
+    passed, which bounds the time one answer can take to check.
     """
     evidence: list[Evidence] = []
     used: set[str] = set()
     fuzzy_left = MAX_EVIDENCE_FUZZY_LOOKUPS
+    deadline = time.monotonic() + EVIDENCE_VERIFY_BUDGET_SECONDS
     for number, claim in enumerate(claims[:MAX_GROUNDABLE_STRINGS], start=1):
         evidence_id = claim.id.strip() or f"e{number}"
         while evidence_id in used:
@@ -358,7 +484,7 @@ def verify_evidence(
         preferred = [cited] if cited else []
         nearby = [*preferred, *read_annotation_ids]
         hit = locate_quote(index, claim.quote, nearby, fuzzy=False)
-        if hit is None and fuzzy_left > 0:
+        if hit is None and fuzzy_left > 0 and time.monotonic() < deadline:
             fuzzy_left -= 1
             hit = locate_quote(index, claim.quote, nearby)
         entry = Evidence(
@@ -393,28 +519,41 @@ def verify_evidence(
     return evidence
 
 
-def retry_message(unverified: Sequence[Evidence], *, missing: bool) -> str:
-    """What to tell the agent about evidence that did not check out."""
-    if missing and not unverified:
-        return (
+def retry_message(
+    unverified: Sequence[Evidence], *, missing: bool, steps: Sequence[str] = ()
+) -> str:
+    """What to tell the agent about evidence or steps that did not check out."""
+    parts: list[str] = []
+    if unverified:
+        listed = "\n".join(
+            f'- {entry.id}: "{entry.quote[:EVIDENCE_RETRY_QUOTE_CHARS]}"'
+            for entry in unverified[:MAX_EVIDENCE_RETRY_QUOTES]
+        )
+        parts.append(
+            "These evidence quotes could not be found in the document:\n"
+            f"{listed}\n"
+            "A quote must be copied character for character from the document or a "
+            "tool result: no paraphrase, no ellipsis, no passages joined together. "
+            "Re-read the passage if you need to, then call the result tool again "
+            "with corrected quotes (split a joined quote into separate evidence "
+            "items, and drop any passage you cannot quote exactly). Keep the "
+            "response unless the correct quote changes the answer."
+        )
+    elif missing:
+        parts.append(
             "The answer needs evidence. Call the result tool again with the same "
             "response and, in `evidence`, the passages it rests on, each quoted "
             "character for character from the document."
         )
-    listed = "\n".join(
-        f'- {entry.id}: "{entry.quote[:EVIDENCE_RETRY_QUOTE_CHARS]}"'
-        for entry in unverified[:MAX_EVIDENCE_RETRY_QUOTES]
-    )
-    return (
-        "These evidence quotes could not be found in the document:\n"
-        f"{listed}\n"
-        "A quote must be copied character for character from the document or a "
-        "tool result: no paraphrase, no ellipsis, no passages joined together. "
-        "Re-read the passage if you need to, then call the result tool again "
-        "with corrected quotes (split a joined quote into separate evidence "
-        "items, and drop any passage you cannot quote exactly). Keep the "
-        "response unless the correct quote changes the answer."
-    )
+    if steps:
+        parts.append(
+            "These declared steps could not be read:\n"
+            + "\n".join(f"- {problem}" for problem in steps)
+            + "\nCall the result tool again with `steps` holding one entry per "
+            'sub-question, `step_1` first, each as {"value": ..., "evidence": [...]} '
+            "with a value of the stated type (null if the document does not give it)."
+        )
+    return "\n\n".join(parts)
 
 
 # ----------------------------------------------------------------------

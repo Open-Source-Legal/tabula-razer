@@ -16,6 +16,7 @@ Every offset is a character offset into the text that was passed in.
 
 from __future__ import annotations
 
+import bisect
 import re
 from dataclasses import dataclass
 
@@ -95,26 +96,37 @@ def _is_term(term: str) -> bool:
     return bool(stripped) and stripped[0].isalnum() and bool(term_key(stripped))
 
 
-def _paragraph_end(text: str, start: int) -> int:
-    match = _PARAGRAPH_BREAK_RE.search(text, start)
-    return match.start() if match else len(text)
+class _Paragraphs:
+    """Where a text's paragraph breaks are, found once.
+
+    Looking each one up by scanning forward would make a text without blank
+    lines quadratic in its length.
+    """
+
+    def __init__(self, text: str) -> None:
+        self.length = len(text)
+        breaks = [(m.start(), m.end()) for m in _PARAGRAPH_BREAK_RE.finditer(text)]
+        self._starts = [start for start, _ in breaks]
+        self._ends = [end for _, end in breaks]
+
+    def end(self, position: int) -> int:
+        """Start of the first break at or after ``position``, else the text's end."""
+        index = bisect.bisect_left(self._starts, position)
+        return self._starts[index] if index < len(self._starts) else self.length
+
+    def start(self, position: int) -> int:
+        """End of the last break at or before ``position``, bounded by the lookback."""
+        index = bisect.bisect_right(self._ends, position)
+        start = self._ends[index - 1] if index else 0
+        return max(start, position - _SENTENCE_LOOKBACK_CHARS)
 
 
-def _paragraph_start(text: str, position: int) -> int:
-    start = 0
-    for match in _PARAGRAPH_BREAK_RE.finditer(text, max(0, position - _SENTENCE_LOOKBACK_CHARS), position):
-        start = match.end()
-    if start == 0 and position > _SENTENCE_LOOKBACK_CHARS:
-        start = position - _SENTENCE_LOOKBACK_CHARS
-    return start
-
-
-def _sentence_around(text: str, start: int, end: int) -> tuple[int, int]:
+def _sentence_around(text: str, paragraphs: _Paragraphs, start: int, end: int) -> tuple[int, int]:
     """The sentence holding ``text[start:end]``, within its paragraph."""
-    low = _paragraph_start(text, start)
+    low = paragraphs.start(start)
     for match in _SENTENCE_END_RE.finditer(text, low, start):
         low = match.end()
-    high_limit = min(_paragraph_end(text, end), end + _SENTENCE_LOOKAHEAD_CHARS)
+    high_limit = min(paragraphs.end(end), end + _SENTENCE_LOOKAHEAD_CHARS)
     following = _SENTENCE_END_RE.search(text, end, high_limit)
     high = following.start() + 1 if following else high_limit
     return low, high
@@ -128,12 +140,13 @@ def find_definitions(text: str) -> list[Definition]:
     capped at ``MAX_DEFINITION_CHARS``. A ``parenthetical`` definition is
     the sentence the parenthesis sits in.
     """
+    paragraphs = _Paragraphs(text)
     means = [match for match in _MEANS_RE.finditer(text) if _is_term(match.group(1))]
     definitions: list[Definition] = []
     means_spans: list[tuple[int, int]] = []
     for position, match in enumerate(means):
         start = match.start()
-        end = _paragraph_end(text, match.end())
+        end = paragraphs.end(match.end())
         if position + 1 < len(means):
             end = min(end, means[position + 1].start())
         end = min(end, start + MAX_DEFINITION_CHARS)
@@ -151,10 +164,11 @@ def find_definitions(text: str) -> list[Definition]:
         if filler > _MAX_PARENTHETICAL_FILLER_CHARS:
             continue
         offset = parenthesis.start(1)
-        start, end = _sentence_around(text, parenthesis.start(), parenthesis.end())
+        start, end = _sentence_around(text, paragraphs, parenthesis.start(), parenthesis.end())
         for term in terms:
             term_start = offset + term.start()
-            if any(low <= term_start < high for low, high in means_spans):
+            covering = bisect.bisect_right(means_spans, (term_start, len(text))) - 1
+            if covering >= 0 and means_spans[covering][0] <= term_start < means_spans[covering][1]:
                 continue
             definitions.append(
                 Definition(term.group(1).strip(), KIND_PARENTHETICAL, start, end, term_start)
@@ -220,8 +234,22 @@ _DIVISION_LINE_RE = re.compile(
     r"^[ \t]*(?:" + "|".join(_NAMED_WORDS) + r")\s+[A-Za-z0-9]", re.IGNORECASE
 )
 _NUMBERED_LINE_RE = re.compile(r"^[ \t]*(?:(?:section|clause|§)\s*)?(\d+(?:\.\d+)*)\.?(?=\s|$)", re.IGNORECASE)
-_TOC_LINE_RE = re.compile(r"(?:\.{3,}|\s{2,}|\t)\s*\d+\s*$")
 _LINE_RE = re.compile(r"[^\n]+")
+_ROMAN_NUMERALS = (
+    "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x",
+    "xi", "xii", "xiii", "xiv", "xv", "xvi", "xvii", "xviii", "xix", "xx",
+)  # fmt: skip
+
+
+def _is_contents_entry(content: str) -> bool:
+    """Whether a line is a table-of-contents entry: text, a gap, a page number."""
+    stripped = content.rstrip()
+    body = stripped.rstrip("0123456789")
+    if body == stripped or not body:
+        return False
+    lead = body.rstrip()
+    gap = body[len(lead) :]
+    return len(gap) >= 2 or "\t" in gap or lead.endswith("...")
 
 
 @dataclass(frozen=True)
@@ -288,9 +316,9 @@ def heading_pattern(reference: Reference) -> re.Pattern[str]:
 def find_reference_targets(text: str, reference: Reference) -> list[ReferenceTarget]:
     """Lines of ``text`` that head ``reference``'s target, best first.
 
-    A short line (a heading) outranks a line that carries the provision's
-    own text; a table-of-contents entry ranks last. Ties keep document
-    order.
+    A line shaped like a heading outranks any other short line, which
+    outranks a line that carries the provision's own text; a
+    table-of-contents entry ranks last. Ties keep document order.
     """
     pattern = heading_pattern(reference)
     targets: list[ReferenceTarget] = []
@@ -299,8 +327,11 @@ def find_reference_targets(text: str, reference: Reference) -> list[ReferenceTar
             continue
         content = line.group().strip()
         score = 2 if len(content) <= MAX_HEADING_LINE_CHARS else 1
-        if _TOC_LINE_RE.search(content):
+        if _is_contents_entry(content):
             score = 0
+        elif heading_level(content) is not None:
+            # "3. TERM", not "3 Business Days after the request is made...".
+            score = 3
         start = line.start() + (len(line.group()) - len(line.group().lstrip()))
         targets.append(ReferenceTarget(start, line.end(), score))
     targets.sort(key=lambda target: (-target.score, target.start))
@@ -311,31 +342,66 @@ def _depth(number: str) -> int:
     return number.count(".") + 1
 
 
+def _follows(reference_number: str, line_number: str) -> bool:
+    """Whether a line numbered ``line_number`` starts a later provision.
+
+    Body text also starts lines with numbers ("30 days after...", a table
+    row "1 | $32.00"), so a number only ends the provision when it fits the
+    numbering: a provision at the same depth or shallower under the same
+    top-level number (2.06 or 2.1 after 2.05), or the next top-level number
+    (3 after 2.05, 6 after 5). The caller also requires the latter to look
+    like a heading.
+    """
+    wanted, found = reference_number.split("."), line_number.split(".")
+    if len(found) > len(wanted) or not wanted[0].isdigit():
+        return False
+    if found[0] == wanted[0]:
+        return len(found) > 1 and found != wanted
+    return len(found) == 1 and int(found[0]) == int(wanted[0]) + 1
+
+
 def target_end(text: str, reference: Reference, target: ReferenceTarget) -> int:
     """Where the provision that starts at ``target`` ends.
 
     A named division (Article, Schedule, Exhibit...) runs to the next
-    division heading. A numbered provision runs to the next provision
-    numbered at the same depth or shallower, or the next division heading.
+    division heading. A numbered provision runs to the next provision its
+    numbering allows (:func:`_follows`), or the next division heading.
     """
-    depth = None if reference.is_named else _depth(reference.number)
     for line in _LINE_RE.finditer(text, target.line_end):
         content = line.group()
         if len(content.strip()) <= MAX_HEADING_LINE_CHARS and _DIVISION_LINE_RE.match(content):
             return line.start()
-        if depth is not None:
+        if not reference.is_named:
             numbered = _NUMBERED_LINE_RE.match(content)
-            if numbered and _depth(numbered.group(1)) <= depth:
-                return line.start()
+            if numbered and _follows(reference.number, numbered.group(1)):
+                top_level = "." not in numbered.group(1)
+                if not top_level or heading_level(content) is not None:
+                    return line.start()
     return len(text)
+
+
+def _successors(part: str) -> list[str]:
+    """Markers that can follow ``(part)`` at the same level: (b) after (a),
+    (iii) after (ii), (4) after (3). "(i)" may be a letter or a numeral, so
+    both "j" and "ii" follow it."""
+    lowered = part.lower()
+    following: list[str] = []
+    if lowered.isdigit():
+        following.append(str(int(lowered) + 1))
+    if len(lowered) == 1 and "a" <= lowered < "z":
+        following.append(chr(ord(lowered) + 1))
+    if lowered in _ROMAN_NUMERALS[:-1]:
+        following.append(_ROMAN_NUMERALS[_ROMAN_NUMERALS.index(lowered) + 1])
+    return following
 
 
 def find_subpart(text: str, start: int, end: int, parts: tuple[str, ...]) -> tuple[int, int] | None:
     """Narrow ``text[start:end]`` to the sub-part ``(a)(ii)...``, if marked.
 
     Each part is looked up in turn as ``(x)`` at the start of a line or
-    after whitespace; the part ends at the next marker of the same style
-    that starts a line, or at ``end``.
+    after whitespace. It ends where the marker that follows it at the same
+    level begins ((b) after (a), (iii) after (ii)), so the part keeps its
+    own nested (i), (ii)...; with no such marker it runs to ``end``.
     """
     low, high = start, end
     for part in parts:
@@ -344,12 +410,15 @@ def find_subpart(text: str, start: int, end: int, parts: tuple[str, ...]) -> tup
         if not match:
             return None
         low = match.start()
-        sibling = re.compile(
-            r"^[ \t]*\((?:[a-z]{1,4}|[A-Z]{1,4}|\d{1,3})\)", re.MULTILINE
-        )
-        following = sibling.search(text, match.end(), high)
-        if following:
-            high = following.start()
+        successors = _successors(part)
+        if successors:
+            sibling = re.compile(
+                r"(?:^|(?<=\s))\((?:" + "|".join(successors) + r")\)",
+                re.IGNORECASE | re.MULTILINE,
+            )
+            following = sibling.search(text, match.end(), high)
+            if following:
+                high = following.start()
     while high > low and text[high - 1].isspace():
         high -= 1
     return low, high
@@ -363,7 +432,7 @@ _NAMED_HEADING_RE = re.compile(
     r"^(?:" + "|".join(_NAMED_WORDS) + r")\s+[A-Za-z0-9][\w.\-]*", re.IGNORECASE
 )
 _SECTION_HEADING_RE = re.compile(r"^(?:section|clause)\s+(\d+(?:\.\d+)*)", re.IGNORECASE)
-_NUMBERED_HEADING_RE = re.compile(r"^(\d+(?:\.\d+)*)\.?\s+\S")
+_NUMBERED_HEADING_RE = re.compile(r"^(\d+(?:\.\d+)*)\.?\s+[^\W\d_]")
 _CHUNK_SENTENCE_RE = re.compile(r"(?<=[.;:!?])\s+")
 _WHITESPACE_RE = re.compile(r"\s+")
 _MAX_HEADING_WORDS = 14

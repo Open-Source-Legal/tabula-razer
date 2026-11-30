@@ -352,6 +352,10 @@ def test_reasoning_effort_is_translated_per_provider(caplog):
     assert reasoning_settings(prepare_model(claude()), "medium") == {"anthropic_effort": "medium"}
     assert reasoning_settings("anthropic:claude-haiku-4-5", "high") == {}
     assert "does not take a reasoning effort" in caplog.text
+    # Claude on another provider: pydantic-ai would refuse thinking next to
+    # the result tool, so the setting is left out rather than failing cells.
+    assert reasoning_settings("bedrock:us.anthropic.claude-sonnet-5-5", "high") == {}
+    assert "Reasoning effort is not supported for bedrock:" in caplog.text
 
 
 def test_claude_5_models_get_a_profile_the_api_accepts():
@@ -507,20 +511,48 @@ async def test_each_declared_step_reports_its_value_and_evidence():
     assert sorted(schema["required"]) == ["response", "steps"]
 
 
-async def test_steps_are_typed_and_required():
+async def test_steps_that_cannot_be_read_are_asked_for_again_once():
     record, script = await extract(
         load_index(),
         STEPPED,
         [
             final(431250.0, EVIDENCE),  # no steps at all
-            final(431250.0, EVIDENCE, steps={"step_1": {"value": "about 34"}, "step_2": {"value": 12500}, "step_3": {"value": "1"}}),
             final(431250.0, EVIDENCE, steps={"step_1": {"value": 34.5}, "step_2": {"value": 12500}, "step_3": {"value": "Schedule 1"}}),
         ],
     )
-    assert record.status is ExtractionStatus.COMPLETED and record.usage.requests == 3
+    assert record.status is ExtractionStatus.COMPLETED and record.usage.requests == 2
     assert [step.value for step in record.steps] == [34.5, 12500, "Schedule 1"]
-    assert len(script.retry_prompts()) == 2
+    [prompt] = script.retry_prompts()
+    assert "These declared steps could not be read" in prompt
+    assert "- step_1: no answer was given" in prompt and "- step_3:" in prompt
 
+
+@pytest.mark.parametrize(
+    "steps, values, requests",
+    [
+        # Never corrected: the value stands and the unread steps are null.
+        (None, [None, None, None], 2),
+        ({"step_1": {"value": "about 34"}, "step_2": {"value": 12500}}, [None, 12500, None], 2),
+        ("see reasoning", [None, None, None], 2),
+        # Other shapes that say the same thing are read without a retry.
+        ([34.5, {"value": 12500, "evidence": ["area"]}, "Schedule 1"], [34.5, 12500, "Schedule 1"], 1),
+        ({"step_1": 34.5, "step_2": "12500", "step_3": None, "step_9": 1}, [34.5, 12500, None], 1),
+    ],
+)
+async def test_declared_steps_never_cost_a_cell_its_answer(steps, values, requests):
+    record, script = await extract(load_index(), STEPPED, [final(431250.0, EVIDENCE, steps=steps)])
+    assert record.status is ExtractionStatus.COMPLETED and record.data == 431250.0
+    assert record.failure_mode is None and record.usage.requests == requests
+    assert [step.value for step in record.steps] == values
+    assert [step.index for step in record.steps] == [1, 2, 3]
+    # With no retries left to spend, the first answer is taken as it is.
+    record, _ = await extract(
+        load_index(), STEPPED, [final(431250.0, EVIDENCE, steps=steps)], output_retries=0
+    )
+    assert record.status is ExtractionStatus.COMPLETED and record.usage.requests == 1
+
+
+async def test_an_unusable_step_type_is_an_invalid_column():
     record, _ = await extract(
         load_index(), STEPPED.model_copy(update={"steps": (ColumnStep(question="q", output_type="Decimal"),)}), [final(1.0)]
     )

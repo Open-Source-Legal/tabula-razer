@@ -1,7 +1,9 @@
 """Evaluate arithmetic the agent asks for, and nothing else.
 
 Expressions are parsed with :mod:`ast` and walked by hand: numbers, the
-operators ``+ - * / // % **``, parentheses and a few functions. Names,
+operators ``+ - * / // **``, parentheses and a few functions. ``%`` is
+refused rather than read as modulo, since ``5%`` is what a contract says and
+not what Python means. Names,
 attributes, subscripts, comprehensions, strings and keyword arguments are
 rejected, so an expression cannot reach Python itself.
 """
@@ -18,8 +20,10 @@ from oc_extract.constants import (
     CALCULATION_PRECISION,
     CALCULATION_TOLERANCE,
     MAX_CALCULATION_EXPONENT,
+    MAX_CALCULATION_MAGNITUDE,
     MAX_EXPRESSION_CHARS,
     MAX_EXPRESSION_NODES,
+    MAX_ROUND_DIGITS,
 )
 
 Number = Union[int, float]
@@ -35,7 +39,6 @@ _BINARY: dict[type[ast.operator], Callable[[Any, Any], Any]] = {
     ast.Mult: operator.mul,
     ast.Div: operator.truediv,
     ast.FloorDiv: operator.floordiv,
-    ast.Mod: operator.mod,
 }
 _UNARY: dict[type[ast.unaryop], Callable[[Any], Any]] = {
     ast.UAdd: operator.pos,
@@ -47,9 +50,19 @@ def _sum(*values: Number) -> Number:
     return math.fsum(values) if any(isinstance(v, float) for v in values) else sum(values)
 
 
+def _round(value: Number, digits: Number = 0) -> Number:
+    # round(5, -10**9) would spend minutes building a power of ten.
+    if isinstance(digits, float) or abs(digits) > MAX_ROUND_DIGITS:
+        raise CalculationError(
+            f"round() takes a whole number of digits between -{MAX_ROUND_DIGITS} "
+            f"and {MAX_ROUND_DIGITS}"
+        )
+    return round(value, digits) if digits else round(value)
+
+
 _FUNCTIONS: dict[str, Callable[..., Any]] = {
     "abs": abs,
-    "round": round,
+    "round": _round,
     "min": min,
     "max": max,
     "sum": _sum,
@@ -67,6 +80,9 @@ def _number(value: Any) -> Number:
         raise CalculationError("Only numbers can be calculated with")
     if isinstance(value, float) and not math.isfinite(value):
         raise CalculationError("The result is not a finite number")
+    if abs(value) > MAX_CALCULATION_MAGNITUDE:
+        # Also stops a chain of powers before it builds an enormous integer.
+        raise CalculationError("The result is too large")
     return value
 
 
@@ -112,7 +128,7 @@ def _evaluate(node: ast.AST) -> Number:
             raise CalculationError(f"{node.func.id}() needs at least one number")
         return _number(_FUNCTIONS[node.func.id](*arguments))
     raise CalculationError(
-        f"Unsupported syntax ({type(node).__name__}); use numbers, + - * / // % ** "
+        f"Unsupported syntax ({type(node).__name__}); use numbers, + - * / // ** "
         "and parentheses"
     )
 
@@ -132,12 +148,16 @@ def evaluate(expression: str) -> Number:
         raise CalculationError("The expression is empty")
     if len(text) > MAX_EXPRESSION_CHARS:
         raise CalculationError(f"The expression is longer than {MAX_EXPRESSION_CHARS} characters")
+    if "%" in text:
+        raise CalculationError(
+            "% is not supported: write a percentage as a decimal, e.g. 0.05 for 5%"
+        )
     try:
         tree = ast.parse(text, mode="eval")
     except (SyntaxError, ValueError, RecursionError, MemoryError):
         raise CalculationError(
-            "Not a valid expression. Write plain numbers without currency symbols, "
-            "percent signs or thousands separators, e.g. 0.05 * 48000 * 18"
+            "Not a valid expression. Write plain numbers without currency symbols "
+            "or thousands separators, e.g. 0.05 * 48000 * 18"
         ) from None
     if sum(1 for _ in ast.walk(tree)) > MAX_EXPRESSION_NODES:
         raise CalculationError("The expression has too many terms")

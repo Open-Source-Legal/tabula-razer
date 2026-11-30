@@ -174,14 +174,24 @@ def reasoning_settings(model: ModelSpec, effort: str | None) -> dict[str, Any]:
 
     Anthropic API models take it as ``output_config.effort``: pydantic-ai's
     unified ``thinking`` setting cannot be combined with the output tool
-    this package relies on. A model without effort support is left at its
-    default, with a warning. Every other provider gets the unified
-    ``thinking`` setting, which pydantic-ai translates.
+    this package relies on. A Claude model without effort support, or on
+    another provider, is left at its default, with a warning. Every other
+    model gets the unified ``thinking`` setting, which pydantic-ai
+    translates.
     """
     if effort is None:
         return {}
     name = _first_party_anthropic_name(model)
     if name is None:
+        if is_anthropic_model(model):
+            # pydantic-ai refuses thinking next to an output tool for Claude
+            # on other providers (Bedrock), and has no separate effort
+            # setting for them, so the request would fail outright.
+            logger.warning(
+                "Reasoning effort is not supported for %s; using the model's default",
+                model_label(model),
+            )
+            return {}
         return {"thinking": "xhigh" if effort == "max" else effort}
     profile: Any = None
     if not isinstance(model, str):

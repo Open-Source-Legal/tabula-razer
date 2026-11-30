@@ -316,6 +316,24 @@ def _progress(record: ExtractionRecord) -> None:
     )
 
 
+def _extract_directories(extract_ids: Sequence[str]) -> dict[str, str]:
+    """A distinct directory name per extract id, in the order given.
+
+    Ids that differ only in case or punctuation slug to the same name; the
+    later one gets a numeric suffix rather than the earlier one's directory.
+    """
+    names: dict[str, str] = {}
+    taken: set[str] = set()
+    for extract_id in dict.fromkeys(extract_ids):
+        base = slugify(extract_id) or "extract"
+        candidate, suffix = base, 2
+        while candidate in taken:
+            candidate, suffix = f"{base}-{suffix}", suffix + 1
+        taken.add(candidate)
+        names[extract_id] = candidate
+    return names
+
+
 def _report_run(result: RunResult) -> None:
     for column, reason in result.skipped_columns:
         print(f"skipped   {column.name} ({reason.value})", file=sys.stderr)
@@ -377,10 +395,10 @@ async def _run(args: argparse.Namespace) -> int:
                     "--all-extracts needs a source that lists its extracts "
                     "(a --bundle with an 'extracts' section)."
                 )
-            for extract_id in extract_ids:
+            for extract_id, directory in _extract_directories(extract_ids).items():
                 result = await run_extraction(
                     source,
-                    output_dir=args.output_dir / (slugify(extract_id) or "extract"),
+                    output_dir=args.output_dir / directory,
                     extract_id=extract_id,
                     config=config,
                     concurrency=args.concurrency,

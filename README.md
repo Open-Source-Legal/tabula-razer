@@ -54,7 +54,9 @@ pip install "tabula-razer[openai] @ git+https://github.com/Open-Source-Legal/tab
 pip install -e ".[all,test]"
 ```
 
-Python 3.10+, Linux / macOS / Windows.
+Python 3.10+, Linux / macOS / Windows. Besides pydantic and pydantic-ai the
+package depends on [`regex`](https://pypi.org/project/regex/), whose match
+timeout bounds the `search_text` tool.
 
 Provider keys come from the usual environment variables (`OPENAI_API_KEY`,
 `ANTHROPIC_API_KEY`, ...), and they must be exported into the environment
@@ -249,10 +251,10 @@ the annotation the agent cited and then anywhere:
 "evidence": [
   {"id": "e1", "role": "definition", "annotation_id": "lease-015",
    "quote": "\"Base Rent\" means, for any Lease Year, the annual amount obtained by multiplying the Rentable Area of the Premises by the Annual Rate for that Lease Year.",
-   "verified": true, "char_start": 1157, "char_end": 1309, "match_type": "exact", "match_quality": 1.0,
+   "verified": true, "char_start": 1101, "char_end": 1255, "match_type": "exact", "match_quality": 1.0,
    "matched_text": "\"Base Rent\" means, ...", "annotation_ids": ["lease-015"],
    "annotation_type": "SPAN_LABEL", "page": null,
-   "annotation_json": {"start": 1157, "end": 1309, "text": "\"Base Rent\" means, ..."}, "page_sizes": null},
+   "annotation_json": {"start": 1101, "end": 1255, "text": "\"Base Rent\" means, ..."}, "page_sizes": null},
   {"id": "e2", "role": "schedule", "annotation_id": "lease-060", "quote": "3 | $34.50", "verified": true, "...": "..."}
 ],
 "reasoning": [
@@ -277,7 +279,7 @@ the annotation the agent cited and then anywhere:
   whose value has the right type completes whatever its evidence looks like:
   malformed evidence is dropped, the evidence retry never uses the last
   output retry, and if the run ends during a retry (request budget, output
-  retries) the value already committed is kept. `--require-evidence`
+  retries, a provider error) the value already committed is kept. `--require-evidence`
   changes that: a non-null answer with no evidence, or with an unverified
   quote, fails with `failure_mode: evidence_unverified`.
 - A computation step is `verified` when its expression was run through the
@@ -306,7 +308,9 @@ JSON accept it (`type` and `output_type` are the same key):
 ```
 
 `steps` is not an OpenContracts column field, so columns read over GraphQL
-have none.
+have none. Like evidence, declared steps cannot cost a cell its answer: a
+step that is missing, or whose value does not fit its type, is sent back to
+the model once and is otherwise recorded with a null value.
 
 **Constraints are enforced.** Under this protocol a column's
 `limit_to_label` and `must_contain_text` narrow what the search tools
@@ -422,7 +426,78 @@ computation; three have no answer in the document. `bundle.json` and
 bundle with each question's hops declared. The credit agreement is longer
 than the inline limit, so its questions are answered through the tools.
 
-Live results are recorded under [Live results](#live-results).
+### Live results
+
+Recorded on 2026-11-30 with `anthropic:claude-sonnet-5-5`, before and after
+multi-hop extraction was added. Token counts are the records' own;
+`input` counts every prompt token, cached or not. Costs are estimates at
+list prices ($2 / $10 per million input / output tokens, $0.10 cache read,
+$2.50 cache write). The full set of runs is in
+[`benchmarks/results/live-2026-11-30.json`](benchmarks/results/live-2026-11-30.json).
+
+0.1.0b2 as released cannot reach this model: the API rejects its forced
+tool choice, so every cell fails with `failure_mode: exception` and no
+tokens are used. "Before" is therefore the 0.1.0b2 extraction code run
+through the library with a model profile that neither forces a tool choice
+nor sends a temperature, which is the only change it needs to run.
+
+**Multi-hop benchmark** (23 questions; evidence scored on the 20 with gold
+evidence):
+
+| | Before (0.1.0b2) | After |
+|---|---|---|
+| Answer accuracy | 23/23 | 23/23 |
+| Evidence precision / recall, per question | 0.0% / 0.0% | 84.0% / 78.5% |
+| Evidence precision / recall, pooled characters | 0.0% / 0.0% | 85.3% / 75.1% |
+| Abstention accuracy | 23/23 | 23/23 |
+| Requests | 42 | 63 |
+| Input tokens | 232,754 | 517,239 (392,343 read from cache, 124,724 written) |
+| Output tokens | 5,728 | 19,660 |
+| Estimated cost | $0.52 | $0.55 |
+
+The model already answers every question correctly before. What changes
+is that the answer can be checked: before, a record's only provenance is
+grounding, which locates extracted strings and so has nothing for a
+computed number; after, all 103 quoted passages were found, character for
+character, in the documents. That costs half again as many requests (the calculations, mostly)
+and more than three times the output tokens; prompt caching keeps the
+bill level. With the hops declared (`bundle_steps.json`), all 37 hop answers were
+right, for 58 requests and $0.73.
+
+**Single-hop regression check** (50 CUAD questions from LegalBench-RAG:
+`--sample 50 --seed 0 --max-document-chars 100000`, 48 contracts, none with
+annotations):
+
+| | Before (0.1.0b2) | After |
+|---|---|---|
+| Answer accuracy | 43/50 | 44/50 |
+| Evidence precision / recall, per question | 48.4% / 69.0% | 73.6% / 74.7% |
+| Evidence precision / recall, pooled characters | 44.2% / 45.6% | 73.1% / 60.1% |
+| Answerable questions declined | 2 | 3 |
+| Requests | 217 | 131 |
+| Input tokens | 1,656,803 | 1,179,898 (650,283 read from cache, 529,253 written) |
+| Output tokens | 38,522 | 39,413 |
+| Estimated cost | $3.70 | $1.78 |
+
+Two things to know when reading this table:
+
+- A first "after" run scored 43/50 and declined four answerable questions.
+  Two of them asked whether there is a cap on liability, of contracts that
+  exclude kinds of damages instead of capping an amount, and the agent
+  answered null. The negative-case wording of the system prompt was then
+  changed so that null means the document is silent, and both runs were
+  repeated; the table shows the repeat. That change was prompted by
+  questions in this sample, so the one-question gain over the baseline is
+  not evidence of an improvement. Differences of a question or two between
+  runs are within run-to-run variation.
+- Before, a contract longer than the inline limit and without annotations
+  could only be read page by page, which is thorough and expensive. After,
+  the agent searches the paragraph annotations made for it, which is where
+  the saving comes from, and keyword search can miss a clause that is
+  worded unlike the question: the one question declined after but not
+  before asked about non-disparagement, of a clause about bringing
+  trademarks "into disrepute". A source with semantic search does not
+  depend on shared wording.
 
 ## Native OpenContracts layers
 
@@ -624,7 +699,7 @@ report.answer_accuracy.accuracy, report.evidence.precision_macro, report.usage.r
 | `search_annotations` | IDF-weighted keyword search; filter by structural / label. A passage that defines a term named in the query ranks ahead of passages that only use it |
 | `find_definition` | Where a term is defined (`"Term" means ...` or `(the "Term")`), with the full defining text |
 | `resolve_reference` | The provision a cross-reference points at (`Section 2.05(b)`, `Schedule 1`, `Article VII`), with offsets |
-| `search_text` | Regular-expression (or literal) search over the raw text, with character offsets and context |
+| `search_text` | Regular-expression (or literal) search over the raw text, with character offsets and context. Matching is cut off after 2 seconds, since the model writes the pattern |
 | `get_document_outline` | Section tree of structural annotations |
 | `get_annotation` | One annotation with its ancestors and children |
 | `get_subtree_text` | A section's full text from its heading; a truncated read gives `next_offset` to continue from |
@@ -633,7 +708,7 @@ report.answer_accuracy.accuracy, report.evidence.precision_macro, report.usage.r
 | `get_document_relationships` | Links to other documents, with their data (only when the document has any) |
 | `list_annotation_labels` | Labels present, with counts |
 | `load_document_text` | Raw text slices |
-| `calculate` | Exact arithmetic (`+ - * / // % **`, `round`, `min`, `max`, `sum`, ...); every call is recorded in the record's `reasoning` |
+| `calculate` | Exact arithmetic (`+ - * / // **`, `round`, `min`, `max`, `sum`, ...); every call is recorded in the record's `reasoning`. `%` is refused rather than read as modulo: 5% is written `0.05` |
 
 `find_definition`, `resolve_reference`, `search_text`, `read_table` and
 `calculate` belong to the multi-hop protocol. With `--legacy-protocol` the

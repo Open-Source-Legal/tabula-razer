@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 from multihop_helpers import (
     BASE_RENT,
@@ -200,6 +202,52 @@ async def test_several_candidates_are_listed_with_the_likeliest_in_full():
     assert "Several places match" in result["note"]
 
 
+def test_a_sub_part_is_looked_for_inside_its_own_provision_only():
+    # No line breaks, as in a PDF text layer: 2.05 has no (b), 2.06 does.
+    clauses = [
+        "2.05 Prepayments. (a) The Borrower may prepay at any time.",
+        "2.06 Fees. (a) A commitment fee accrues. (b) An agency fee is payable.",
+    ]
+    text = " ".join(clauses)
+    annotations = [
+        Annotation(id=f"c{n}", raw_text=clause, structural=True, char_start=text.index(clause), char_end=text.index(clause) + len(clause))
+        for n, clause in enumerate(clauses, start=1)
+    ]
+    index = DocumentIndex(Document(id="d", file_type="text/plain"), annotations, text)
+    [hit] = index.resolve_reference("Section 2.05(b)")
+    assert not hit.subpart_found and index.text[hit.start : hit.end] == clauses[0]
+    [hit] = index.resolve_reference("Section 2.06(b)")
+    assert hit.subpart_found and index.text[hit.start : hit.end] == "(b) An agency fee is payable."
+    [hit] = index.resolve_reference("2.05(a)")
+    assert index.text[hit.start : hit.end] == "(a) The Borrower may prepay at any time."
+
+
+def test_a_provision_ends_where_its_text_says_when_the_tree_is_only_a_guess():
+    text = (
+        "Section 2.05 Prepayments\n"
+        "\n"
+        "The Borrower may prepay.\n"
+        "\n"
+        "2.06 The fee accrues at the rate stated in the fee letter delivered on the closing date.\n"
+        "\n"
+        "It is payable quarterly.\n"
+    )
+    # The paragraph fallback does not see "2.06 ..." as a heading (it reads
+    # as a sentence), so its tree would run Section 2.05 on to the end.
+    index = DocumentIndex(Document(id="d", file_type="text/plain"), [], text, paragraph_fallback=True)
+    [hit] = index.resolve_reference("Section 2.05")
+    assert index.text[hit.start : hit.end] == "Section 2.05 Prepayments\n\nThe Borrower may prepay."
+    # A source's own tree is trusted over the shapes of the lines.
+    paragraphs = [block for block in text.split("\n\n") if block.strip()]
+    annotations = [
+        Annotation(id=f"p{n}", raw_text=block.strip(), structural=True, parent_id=None if n == 0 else "p0", char_start=text.index(block.strip()), char_end=text.index(block.strip()) + len(block.strip()))
+        for n, block in enumerate(paragraphs)
+    ]
+    sourced = DocumentIndex(Document(id="d", file_type="text/plain"), annotations, text)
+    [hit] = sourced.resolve_reference("Section 2.05")
+    assert sourced.text[hit.start : hit.end].endswith("It is payable quarterly.")
+
+
 def test_a_provision_inside_a_line_is_found_through_its_annotation():
     # A PDF text layer has no line breaks: only the annotation marks the start.
     text = "MASTER AGREEMENT 4.1 Scope. Services are as ordered. 4.2 Fees. The fee is ten dollars. 4.3 Term. Five years."
@@ -262,8 +310,57 @@ async def test_search_text_literal_case_and_errors():
         assert problem in result["error"]
     with pytest.raises(TextSearchError):
         index.search_text("[")
+    # Repeated groups are ordinary patterns.
+    grouped = index.search_text(r"\$(\d+,)*\d+", limit=2).matches
+    assert [index.text[m.start : m.end] for m in grouped] == ["$2,000,000", "$32"]
+    # An offset past the end (or absurdly large) finds nothing; it does not raise.
+    assert index.search_text("Lease", start=2**70).matches == []
+    assert index.search_text("Lease", start=-5).matches[0].start == index.text.index("LEASE")
     # Empty matches are skipped rather than returned one per character.
     assert index.search_text("(?:zebra)*", limit=5).matches == []
+
+
+async def test_a_pattern_that_takes_too_long_is_cut_off(monkeypatch):
+    # The model writes the pattern after reading untrusted text, so a
+    # pattern that backtracks without end must not stall the run.
+    monkeypatch.setattr("oc_extract.index.TEXT_SEARCH_TIMEOUT_SECONDS", 0.2)
+    text = "a" * 40 + "! " + "Fees are payable monthly. " * 200
+    index = DocumentIndex(Document(id="d", file_type="text/plain"), [], text, paragraph_fallback=True)
+    started = time.monotonic()
+    result, record, _ = await call_tool(
+        index, "search_text", {"pattern": "(a|aa)+$"}, full_text_char_limit=0
+    )
+    assert time.monotonic() - started < 5
+    assert "took longer than 0.2 seconds" in result["error"]
+    assert record.status is ExtractionStatus.NOT_FOUND
+    with pytest.raises(TextSearchError, match="took longer"):
+        index.search_text("(a|aa)+$")
+
+
+async def test_search_text_stops_after_a_bounded_number_of_matches(monkeypatch):
+    index = load_index()
+    monkeypatch.setattr("oc_extract.index.MAX_TEXT_SEARCH_SCANNED", 5)
+    # In scope: only the two tables. Every earlier match is counted and skipped.
+    found = index.search_text(r"\d+", scope=index.scope("Table"))
+    assert found.matches == [] and found.out_of_scope == 5 and not found.timed_out
+    assert 0 < found.next_start < index.span(RENT_TABLE)[0]
+    result, _, _ = await call_tool(
+        index, "search_text", {"pattern": r"\d+", "start": index.span(RENT_TABLE)[0]}, column=TABLES_ONLY
+    )
+    assert len(result["matches"]) == 5 and result["next_start"] > index.span(RENT_TABLE)[0]
+
+    # A match that runs on for pages is clipped, in its context too.
+    result, _, _ = await call_tool(index, "search_text", {"pattern": r"[\s\S]+"})
+    [match] = result["matches"]
+    assert match["end"] - match["start"] == len(index.text) and len(match["match"]) <= 303
+    assert len(match["context"]) <= 300 + 150
+
+    # The time limit also ends a search that keeps finding matches.
+    ticks = iter(range(100))
+    monkeypatch.setattr("oc_extract.index._now", lambda: float(next(ticks)))
+    result, _, _ = await call_tool(index, "search_text", {"pattern": "Lease", "limit": 50})
+    assert len(result["matches"]) == 2 and "ran out of time" in result["note"]
+    assert result["next_start"] == result["matches"][-1]["end"]
 
 
 # ----------------------------------------------------------------------

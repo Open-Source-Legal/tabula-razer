@@ -83,6 +83,7 @@ from oc_extract.evidence import (
     build_reasoning,
     build_step_results,
     retry_message,
+    step_problems,
     verify_evidence,
 )
 from oc_extract.grounding import ground_value
@@ -476,14 +477,17 @@ async def extract_column(
                     and getattr(answer, RESPONSE_FIELD) is not None
                     and not evidence
                 )
+                unread_steps = step_problems(column, answer)
                 if (
-                    (unverified or missing)
+                    (unverified or missing or unread_steps)
                     and commit.evidence_retries < config.evidence_retries
                     # Never spend the last output retry on evidence.
                     and ctx.retry < ctx.max_retries
                 ):
                     commit.evidence_retries += 1
-                    raise ModelRetry(retry_message(unverified, missing=missing))
+                    raise ModelRetry(
+                        retry_message(unverified, missing=missing, steps=unread_steps)
+                    )
                 return answer
 
         with capture_run_messages() as messages:
@@ -506,19 +510,29 @@ async def extract_column(
             # It did call the result tool — but never with a valid value.
             run_failure = NONE_RESULT_INVALID_OUTPUT
     except Exception as exc:  # noqa: BLE001 - one bad cell must not stop a run
-        logger.exception("Extraction failed for %s / %s", document.id, column.name)
-        return failed_record(
-            fieldset_id=fieldset_id,
-            column=column,
-            document=document,
-            failure_mode=FAILURE_MODE_EXCEPTION,
-            error=f"{type(exc).__name__}: {exc}",
-            model=model,
-            started_at=started_at,
-            sources=_sources(deps),
-            usage=usage_from_messages(messages),
-            llm_call_log=_llm_log(messages) if config.include_llm_log else None,
+        if commit.answer is None:
+            logger.exception("Extraction failed for %s / %s", document.id, column.name)
+            return failed_record(
+                fieldset_id=fieldset_id,
+                column=column,
+                document=document,
+                failure_mode=FAILURE_MODE_EXCEPTION,
+                error=f"{type(exc).__name__}: {exc}",
+                model=model,
+                started_at=started_at,
+                sources=_sources(deps),
+                usage=usage_from_messages(messages),
+                llm_call_log=_llm_log(messages) if config.include_llm_log else None,
+            )
+        # The provider (or anything else) failed while the agent was correcting
+        # its evidence. The answer it had already committed stands.
+        logger.warning(
+            "Run for %s / %s ended with %s after an answer was committed",
+            document.id,
+            column.name,
+            type(exc).__name__,
         )
+        run_failure = FAILURE_MODE_EXCEPTION
 
     common: dict[str, Any] = dict(
         fieldset_id=fieldset_id,

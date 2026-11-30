@@ -18,6 +18,7 @@ first in keyword search, and enforces a column's ``limit_to_label`` and
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from collections.abc import Awaitable, Iterable
@@ -659,7 +660,9 @@ async def search_text(
     index = deps.index
     scope = deps.scope()
     try:
-        found = index.search_text(
+        # Off the event loop: matching can take the whole time limit.
+        found = await asyncio.to_thread(
+            index.search_text,
             pattern,
             regex=regex,
             ignore_case=ignore_case,
@@ -672,7 +675,9 @@ async def search_text(
     matches: list[dict[str, Any]] = []
     for match in found.matches:
         context_start = max(0, match.start - TEXT_SEARCH_CONTEXT_CHARS)
-        context_end = min(len(index.text), match.end + TEXT_SEARCH_CONTEXT_CHARS)
+        # A very long match is clipped in its context too.
+        shown_end = min(match.end, match.start + MAX_TEXT_SEARCH_MATCH_CHARS)
+        context_end = min(len(index.text), shown_end + TEXT_SEARCH_CONTEXT_CHARS)
         matches.append(
             {
                 "start": match.start,
@@ -691,7 +696,12 @@ async def search_text(
     }
     if found.next_start is not None:
         result["next_start"] = found.next_start
-    if found.out_of_scope:
+    if found.timed_out:
+        result["note"] = (
+            "The search ran out of time before reaching the end of the document. "
+            "Use a simpler pattern, or continue from next_start."
+        )
+    elif found.out_of_scope:
         result["note"] = (
             f"{found.out_of_scope} further match(es) were left out. " + deps.scope_note()
         )
@@ -811,9 +821,9 @@ async def calculate(ctx: RunContext[ExtractionDeps], expression: str) -> dict[st
     percentages, pro-rating, ratios) instead of working the numbers out
     yourself. Each calculation is recorded with the answer.
 
-    Supports + - * / // % **, parentheses and abs, round, min, max, sum,
-    floor, ceil, sqrt. Write plain numbers: 0.05 for 5%, 48000 for
-    $48,000.
+    Supports + - * / // **, parentheses and abs, round, min, max, sum,
+    floor, ceil, sqrt. Write plain numbers: 0.05 for 5% (the % sign is not
+    accepted), 48000 for $48,000.
 
     Args:
         expression: The arithmetic to evaluate, e.g. "0.5 * 49440 * 18".

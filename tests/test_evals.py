@@ -77,6 +77,12 @@ def test_span_answers_match_when_drawn_from_the_gold_passage():
     assert answers_match(gold[0], gold, "span")
     assert answers_match("Section 3. " + gold[0] + " (emphasis added)", gold, "span")
     assert answers_match("the laws of the State of Ohio", gold, "span")  # inside the passage
+    # Fragments of it are not: part of a word, or a word or two.
+    assert not answers_match("verned by the la", gold, "span")
+    assert not answers_match("Ohio", gold, "span") and not answers_match("the State", gold, "span")
+    # Nor is the gold passage buried in everything else the document says.
+    assert not answers_match("Recitals. " * 200 + gold[0], gold, "span")
+    assert not answers_match("...", gold, "span") and not answers_match(gold[0], ["..."], "span")
     assert answers_match("shall be governed by laws of the State of Ohio without regard", gold, "span")  # F1
     assert not answers_match("The laws of the State of New York govern.", gold, "span")
     assert not answers_match("of", gold, "span")
@@ -89,6 +95,8 @@ def test_span_answers_match_when_drawn_from_the_gold_passage():
 
 def test_answer_helpers():
     assert to_number("USD 1,250.50 per month") == 1250.5 and to_number("-3e2") == -300.0
+    assert to_number(".5") == 0.5 and to_number("(1,250)") == -1250.0 and to_number("(0)") == 0.0
+    assert to_number("Section 5 (2 years)") == 5.0
     assert to_number([1]) is None and to_number(False) is None
     assert to_bool("Y") is True and to_bool("N.") is False and to_bool(3) is None
     assert normalize_answer("  The  State\nof Ohio. ") == "the state of ohio"
@@ -272,7 +280,8 @@ def test_missing_records_count_against_the_run_and_sources_can_be_forced():
     assert "usage over 0 cell(s)" in format_report(report)
 
     grounding_only = score_run(gold, records(), evidence_source="grounding")
-    assert grounding_only.evidence.sources == {"grounding": 4}
+    # The failed cell offers no evidence, whatever source is asked for.
+    assert grounding_only.evidence.sources == {"grounding": 3, "none": 1}
     assert grounding_only.evidence.overlap_chars == 0
     # A completed record whose data is null also counts as declining.
     declined = {("d1", "parking"): record("parking", "completed", None)}
@@ -280,6 +289,46 @@ def test_missing_records_count_against_the_run_and_sources_can_be_forced():
     assert score_run(GoldFile(), {}).abstention.accuracy is None
     # Prices without cache prices bill cached tokens as plain input.
     assert Prices(input=2.0, output=10.0).cost({"input_tokens": 1_000_000, "cache_read_tokens": 400_000}) == 2.0
+
+
+def test_a_failed_cell_earns_nothing_and_a_null_hop_can_be_right():
+    gold = GoldFile.model_validate(
+        {
+            "items": [
+                {
+                    "id": "rent",
+                    "document_id": "d1",
+                    "column_id": "rent",
+                    "answer": 5.0,
+                    "answer_type": "number",
+                    "evidence": [{"start": 0, "end": 100}],
+                    "steps": [
+                        {"question": "rate?", "output_type": "float", "answer": 2.5},
+                        {"question": "discount?", "output_type": "float", "answer": None},
+                    ],
+                }
+            ]
+        }
+    )
+    gathered = {
+        "evidence": [{"verified": True, "char_start": 0, "char_end": 100}],
+        "grounding": [{"char_start": 0, "char_end": 100}],
+        "steps": [{"value": 2.5}, {"value": None}],
+    }
+    completed = score_run(gold, {("d1", "rent"): record("rent", "completed", 5.0, **gathered)})
+    assert completed.evidence.recall_macro == 1.0
+    # The hop with no answer in the document is right when the record has none.
+    assert (completed.steps.correct, completed.steps.total) == (2, 2)
+    answered = {**gathered, "steps": [{"value": 2.5}, {"value": 0.1}]}
+    assert score_run(gold, {("d1", "rent"): record("rent", "completed", 5.0, **answered)}).steps.correct == 1
+    # The same evidence and steps on a failed cell count for nothing.
+    for source in ("auto", "evidence", "grounding", "union"):
+        failed = score_run(
+            gold, {("d1", "rent"): record("rent", "failed", **gathered)}, evidence_source=source
+        )
+        assert failed.evidence.recall_macro == 0.0 and failed.evidence.sources == {"none": 1}
+        assert (failed.steps.correct, failed.steps.total) == (0, 2)
+    assert score_run(gold, {("d1", "rent"): record("rent", "completed", 5.0)}).steps.correct == 0
 
 
 def test_load_records_reads_recursively_and_keeps_the_latest_line(tmp_path):
@@ -673,6 +722,29 @@ def test_all_extracts_needs_a_source_that_lists_them(tmp_path, capsys):
     bundle.write_text('{"documents": [], "fieldsets": []}')
     assert main(["run", "--bundle", str(bundle), "--all-extracts", "--output-dir", str(tmp_path / "o")]) == EXIT_ERROR
     assert "needs a source that lists its extracts" in capsys.readouterr().err
+
+
+def test_extracts_whose_ids_slug_alike_get_their_own_directories(tmp_path, capsys):
+    from oc_extract.cli import _extract_directories
+
+    assert _extract_directories(["Ex 1", "ex-1", "EX_1", "Ex 1", "???"]) == {
+        "Ex 1": "ex-1",
+        "ex-1": "ex-1-2",
+        "EX_1": "ex-1-3",
+        "???": "extract",
+    }
+    bundle = json.loads(MULTIHOP_BUNDLE.read_text(encoding="utf-8"))
+    bundle["extracts"] = [
+        {**bundle["extracts"][2], "id": "Lease 1"},
+        {**bundle["extracts"][2], "id": "lease-1"},
+    ]
+    path = tmp_path / "bundle.json"
+    path.write_text(json.dumps(bundle), encoding="utf-8")
+    run_dir = tmp_path / "run"
+    assert main(["run", "--bundle", str(path), "--all-extracts", "--output-dir", str(run_dir), "--model", "test"]) == EXIT_OK
+    capsys.readouterr()
+    assert sorted(p.name for p in run_dir.iterdir()) == ["lease-1", "lease-1-2"]
+    assert all((run_dir / name / "manifest.json").exists() for name in ("lease-1", "lease-1-2"))
 
 
 def test_write_conversion_creates_directories(tmp_path):

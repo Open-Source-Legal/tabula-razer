@@ -40,10 +40,15 @@ EvidenceSource = Literal["auto", "evidence", "grounding", "union"]
 DEFAULT_NUMBER_TOLERANCE = 0.001
 #: Token F1 at or above which a ``span`` answer counts as correct.
 SPAN_F1_THRESHOLD = 0.5
-#: Shortest normalised answer that can match a gold span by containment.
-SPAN_MIN_CONTAINED_CHARS = 4
+#: Fewest words of a gold passage an answer must quote to match it by
+#: lying inside it.
+SPAN_MIN_CONTAINED_WORDS = 3
+#: An answer that contains a gold passage matches it only if it is at most
+#: this many times as long, so quoting the whole document does not count.
+SPAN_MAX_CONTAINING_RATIO = 4
 
-_NUMBER_RE = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
+_NUMBER_RE = re.compile(r"-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?")
+_ACCOUNTING_NEGATIVE_RE = re.compile(r"^\s*\(\s*[^()]*\d[^()]*\)\s*$")
 _WORD_RE = re.compile(r"\w+")
 _STRIP_CHARS = string.punctuation + string.whitespace
 _TRUE_WORDS = frozenset({"true", "yes", "y"})
@@ -237,7 +242,9 @@ def to_number(value: Any) -> float | None:
     if isinstance(value, str):
         match = _NUMBER_RE.search(value.replace(",", ""))
         if match:
-            return float(match.group())
+            number = float(match.group())
+            # Accounting notation: (1,250) is minus 1,250.
+            return -number if _ACCOUNTING_NEGATIVE_RE.match(value) and number > 0 else number
     return None
 
 
@@ -279,24 +286,43 @@ def _strings(value: Any) -> list[str]:
     return [str(value)]
 
 
+def _contains_words(haystack: Sequence[str], needle: Sequence[str]) -> bool:
+    """Whether the words ``needle`` occur in ``haystack`` as one run."""
+    size = len(needle)
+    first = needle[0]
+    return any(
+        haystack[i] == first and haystack[i : i + size] == needle
+        for i in range(len(haystack) - size + 1)
+    )
+
+
 def _span_matches(predicted: Any, expected: Any) -> bool:
     """A predicted passage is right when it is drawn from the gold passages.
 
-    That is: its token F1 against the gold text (one passage, or all of
-    them together) reaches the threshold, or it lies inside a gold passage,
-    or a gold passage lies inside it.
+    That is, against one gold passage or all of them together: its token F1
+    reaches the threshold; or it is a run of at least
+    ``SPAN_MIN_CONTAINED_WORDS`` words of the gold passage; or it contains
+    the gold passage and is at most ``SPAN_MAX_CONTAINING_RATIO`` times as
+    long. Whole words are compared, so a fragment of a word matches nothing.
     """
     predicted_text = normalize_answer(" ".join(_strings(predicted)))
+    predicted_words = _WORD_RE.findall(predicted_text)
     gold_texts = [normalize_answer(text) for text in _strings(expected)]
-    gold_texts = [text for text in gold_texts if text]
-    if not predicted_text or not gold_texts:
+    gold_texts = [text for text in gold_texts if _WORD_RE.search(text)]
+    if not predicted_words or not gold_texts:
         return False
     for gold_text in [*gold_texts, " ".join(gold_texts)]:
+        gold_words = _WORD_RE.findall(gold_text)
         if _token_f1(predicted_text, gold_text) >= SPAN_F1_THRESHOLD:
             return True
-        if gold_text in predicted_text:
-            return True
-        if len(predicted_text) >= SPAN_MIN_CONTAINED_CHARS and predicted_text in gold_text:
+        if len(predicted_words) >= len(gold_words):
+            if len(predicted_words) <= SPAN_MAX_CONTAINING_RATIO * len(
+                gold_words
+            ) and _contains_words(predicted_words, gold_words):
+                return True
+        elif len(predicted_words) >= SPAN_MIN_CONTAINED_WORDS and _contains_words(
+            gold_words, predicted_words
+        ):
             return True
     return False
 
@@ -394,8 +420,11 @@ def _char_spans(entries: Any, *, verified_only: bool) -> list[Span]:
 def predicted_evidence(
     record: dict[str, Any] | None, source: EvidenceSource = "auto"
 ) -> tuple[list[Span], str]:
-    """The character spans a record offers as evidence, and where from."""
-    if record is None:
+    """The character spans a record offers as evidence, and where from.
+
+    A failed cell offers none, whatever it gathered before it failed.
+    """
+    if record is None or record.get("status") == "failed":
         return [], "none"
     evidence = _char_spans(record.get("evidence"), verified_only=True)
     grounding = _char_spans(record.get("grounding"), verified_only=False)
@@ -426,12 +455,18 @@ def _is_absent(record: dict[str, Any] | None) -> bool:
 def _score_steps(item: GoldItem, record: dict[str, Any] | None) -> tuple[int, int] | None:
     if not item.steps:
         return None
-    raw = record.get("steps") if record else None
+    raw = record.get("steps") if record and record.get("status") != "failed" else None
     recorded = raw if isinstance(raw, list) else []
     correct = 0
     for position, step in enumerate(item.steps):
         entry = recorded[position] if position < len(recorded) else None
-        value = entry.get("value") if isinstance(entry, dict) else None
+        if not isinstance(entry, dict):
+            continue
+        value = entry.get("value")
+        if step.answer is None:
+            # The gold says this hop has no answer in the document.
+            correct += int(value is None)
+            continue
         correct += int(
             answers_match(
                 value,

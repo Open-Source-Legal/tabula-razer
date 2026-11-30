@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 
 import pytest
 from multihop_helpers import (
@@ -16,6 +17,7 @@ from multihop_helpers import (
     load_index,
 )
 from pydantic import ValidationError
+from pydantic_ai.exceptions import ModelHTTPError
 
 from oc_extract.constants import (
     FAILURE_MODE_EVIDENCE_UNVERIFIED,
@@ -179,6 +181,33 @@ async def test_an_answer_committed_before_a_failed_retry_is_kept():
     assert [e.verified for e in record.evidence] == [False]
 
 
+async def test_an_answer_committed_before_the_provider_fails_is_kept():
+    def provider_down(messages):
+        raise ModelHTTPError(status_code=529, model_name="scripted", body={"error": "overloaded"})
+
+    record, script = await extract(
+        load_index(), BASE_RENT, [final(431250.0, [{"quote": MADE_UP}]), provider_down]
+    )
+    # The evidence retry is what hit the outage; the answer was already in.
+    assert record.status is ExtractionStatus.COMPLETED and record.data == 431250.0
+    assert record.failure_mode is None and record.error is None
+    assert [e.verified for e in record.evidence] == [False]
+    assert len(script.requests) == 2 and record.usage.requests == 1
+
+    # With no answer committed, the same outage fails the cell as it always has.
+    record, _ = await extract(load_index(), BASE_RENT, [provider_down])
+    assert record.status is ExtractionStatus.FAILED and record.failure_mode == "exception"
+    assert "ModelHTTPError" in record.error
+    # And require_evidence still has the last word on the kept answer.
+    record, _ = await extract(
+        load_index(),
+        BASE_RENT,
+        [final(431250.0, [{"quote": MADE_UP}]), provider_down],
+        require_evidence=True,
+    )
+    assert record.failure_mode == FAILURE_MODE_EVIDENCE_UNVERIFIED
+
+
 async def test_a_value_of_the_wrong_type_fails_as_before():
     record, _ = await extract(load_index(), BASE_RENT, [final("not a number", GOOD_EVIDENCE)])
     assert record.status is ExtractionStatus.FAILED
@@ -215,6 +244,30 @@ async def test_malformed_evidence_and_reasoning_are_dropped_not_rejected():
     [step] = record.reasoning
     assert step.kind == "computation" and step.statement == "Computed 12500*34.5."
     assert step.computation.verified and step.computation.result == 431250
+
+    # Numbers no float can hold, and expressions built to be slow, are dropped
+    # or refused; they do not fail the cell or stall it.
+    started = time.monotonic()
+    record, _ = await extract(
+        load_index(),
+        BASE_RENT,
+        [
+            final(
+                431250.0,
+                [PREMISES_AREA],
+                [
+                    {"statement": "huge", "expression": "1+1", "result": 10**400},
+                    {"statement": "nan", "expression": "2+2", "result": float("nan")},
+                    {"statement": "slow", "expression": "round(5, -10000000)", "result": 0},
+                    {"statement": "modulo", "expression": "48000 * 5% - 100", "result": 0},
+                ],
+            )
+        ],
+    )
+    assert record.status is ExtractionStatus.COMPLETED and time.monotonic() - started < 5
+    huge, nan, slow, modulo = [step.computation for step in record.reasoning]
+    assert (huge.result, huge.verified) == (2, True) and (nan.result, nan.verified) == (4, True)
+    assert (slow.verified, modulo.verified) == (False, False)
 
 
 async def test_require_evidence_fails_a_cell_without_verified_evidence():
@@ -328,8 +381,49 @@ def test_quotes_are_located_exactly_then_normalised_then_fuzzily():
     assert fuzzy.match_type.value == "fuzzy" and fuzzy.match_quality >= 0.9
     # A paraphrase is not the document's wording.
     assert locate_quote(index, "Base Rent is the area of the premises times the yearly rate.") is None
-    assert locate_quote(index, "ab") is None
+    assert locate_quote(index, "ab") is None and locate_quote(index, "   ") is None
     assert locate_quote(DocumentIndex(Document(id="empty"), []), PREMISES_AREA) is None
+
+
+def test_a_very_short_quote_counts_only_inside_the_annotation_it_cites():
+    index = load_index()
+    cited, uncited, wrong_place = verify_evidence(
+        index,
+        [
+            EvidenceClaim(quote="3 |", annotation_id=RENT_TABLE),
+            EvidenceClaim(quote="3 |"),
+            EvidenceClaim(quote="3 |", annotation_id="lease-001"),
+        ],
+    )
+    assert cited.verified and index.text[cited.char_start : cited.char_end] == "3 |"
+    assert index.most_specific(cited.char_start, cited.char_end) == RENT_TABLE
+    # Three characters could be anywhere: not searched for across the document.
+    assert not uncited.verified and not wrong_place.verified
+    # Reading the table makes it a place to look.
+    [read] = verify_evidence(index, [EvidenceClaim(quote="3 |")], [RENT_TABLE])
+    assert read.verified
+
+
+def test_checking_stops_scanning_once_its_time_is_up(monkeypatch):
+    index = load_index()
+    curly = BASE_RENT_DEFINITION.replace('"', "\u201c", 1).replace('"', "\u201d", 1)
+    monkeypatch.setattr("oc_extract.evidence.EVIDENCE_VERIFY_BUDGET_SECONDS", 0.0)
+    near_miss, verbatim = verify_evidence(
+        index, [EvidenceClaim(quote=curly), EvidenceClaim(quote=PREMISES_AREA)]
+    )
+    assert near_miss.verified is False and verbatim.verified is True
+    # Many annotations read does not mean many scans: only the first few
+    # segments, then the document once.
+    monkeypatch.setattr("oc_extract.evidence.EVIDENCE_VERIFY_BUDGET_SECONDS", 10.0)
+    started = time.monotonic()
+    read = [a.id for a in index.annotations]
+    [entry] = verify_evidence(index, [EvidenceClaim(quote=curly)], read)
+    assert entry.verified and entry.match_type == "fuzzy" and time.monotonic() - started < 5
+    # A normalised match inside a cited annotation is still found there.
+    last = index.text.rindex("Monthly Base Rent")
+    holder = index.most_specific(last, last + 17)
+    spaced = locate_quote(index, "monthly  BASE rent", [holder])
+    assert spaced.match_type.value == "normalized" and spaced.char_start == last
 
 
 def test_a_repeated_quote_is_placed_in_the_annotation_the_agent_cited():
