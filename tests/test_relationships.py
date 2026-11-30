@@ -264,7 +264,7 @@ def test_the_tool_and_prompt_appear_only_with_relationships():
     linked = build_system_prompt(TEXT, semantic_search=False, relationships=True)
     assert "get_related_annotations" not in plain
     assert "get_related_annotations" in linked
-    assert linked.replace(linked[linked.index("   RELATIONSHIPS"):linked.index("4. COMMIT")], "") == plain
+    assert linked.replace(linked[linked.index("   RELATIONSHIPS"):linked.index("3. RESOLVE")], "") == plain
 
 
 async def test_a_run_cites_what_it_followed(linked_index):

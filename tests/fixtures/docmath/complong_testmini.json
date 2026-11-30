@@ -1,0 +1,50 @@
+[
+  {
+    "question_id": "complong-testmini-0",
+    "question": "What is the percentage change in total revenue from fiscal 2022 to fiscal 2023?",
+    "paragraphs": [
+      "The Company designs and sells industrial sensors. Total revenue grew in fiscal 2023, driven by higher unit volumes in the Americas segment.",
+      "| Fiscal Year | Total revenue | Cost of revenue |\n|---|---|---|\n| 2022 | 1,200 | 800 |\n| 2023 | 1,500 | 950 |",
+      "Operating expenses consist of research and development and selling, general and administrative expenses.",
+      ""
+    ],
+    "table_evidence": [
+      1
+    ],
+    "paragraph_evidence": [
+      0
+    ],
+    "python_solution": "def solution():\n    revenue_2022 = 1200\n    revenue_2023 = 1500\n    return (revenue_2023 - revenue_2022) / revenue_2022 * 100\n",
+    "ground_truth": 25.0
+  },
+  {
+    "question_id": "complong-testmini-1",
+    "question": "What is the gross profit for fiscal 2023, in millions?",
+    "paragraphs": [
+      "Gross profit is total revenue less cost of revenue.",
+      "| Fiscal Year | Total revenue | Cost of revenue |\n|---|---|---|\n| 2022 | 1,200 | 800 |\n| 2023 | 1,500 | 950 |"
+    ],
+    "table_evidence": [
+      1
+    ],
+    "paragraph_evidence": [
+      0,
+      7
+    ],
+    "python_solution": "def solution():\n    return 1500 - 950\n",
+    "ground_truth": 550
+  },
+  {
+    "question_id": "complong-testmini-2",
+    "question": "What is the effective tax rate?",
+    "paragraphs": [
+      "The provision for income taxes is discussed in Note 9."
+    ],
+    "table_evidence": [],
+    "paragraph_evidence": [
+      0
+    ],
+    "python_solution": "",
+    "ground_truth": null
+  }
+]

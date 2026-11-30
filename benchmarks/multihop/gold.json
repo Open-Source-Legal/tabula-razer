@@ -1,0 +1,1178 @@
+{
+  "name": "tabula-razer multi-hop benchmark",
+  "description": "Hand-written contracts whose answers need a definition, then a schedule or cross-referenced clause, then a computation.",
+  "items": [
+    {
+      "id": "credit-applicable-rate",
+      "document_id": "doc-credit-agreement",
+      "column_id": "credit-applicable-rate",
+      "question": "What Applicable Rate, in percent per annum, applies to Term SOFR Loans on the basis of the Compliance Certificate for the fiscal quarter ended September 30, 2024? Answer with the number only. For example, answer 1.5 for 1.5%.",
+      "answer": 2.125,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 2011,
+          "end": 2290,
+          "text": "\"Applicable Rate\" means, for any day, with respect to any Term SOFR Loan or Base Rate Loan, the applicable rate per annum set forth in the Pricing Grid under the caption \"Term SOFR Loans\" or \"Base Rate Loans\", as the case may be, opposite the Pricing Level in effect on such day.",
+          "role": "definition"
+        },
+        {
+          "start": 4862,
+          "end": 5073,
+          "text": "\"Consolidated Total Leverage Ratio\" means, as of any date of determination, the ratio of (a) Consolidated Total Debt as of such date to (b) Consolidated EBITDA for the most recently completed Measurement Period.",
+          "role": "definition"
+        },
+        {
+          "start": 7459,
+          "end": 7695,
+          "text": "\"Pricing Level\" means, as of any date of determination, the level set forth in the Pricing Grid that corresponds to the Consolidated Total Leverage Ratio shown in the Compliance Certificate most recently delivered on or before such date",
+          "role": "definition"
+        },
+        {
+          "start": 25344,
+          "end": 25441,
+          "text": "III | Greater than or equal to 3.00 to 1.00 but less than 3.75 to 1.00 | 2.125% | 1.125% | 0.300%",
+          "role": "schedule"
+        },
+        {
+          "start": 25998,
+          "end": 26061,
+          "text": "Consolidated Total Debt as of September 30, 2024 | $412,500,000",
+          "role": "schedule"
+        },
+        {
+          "start": 26062,
+          "end": 26148,
+          "text": "Consolidated EBITDA for the Measurement Period ended September 30, 2024 | $125,000,000",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "What Consolidated Total Leverage Ratio does the Compliance Certificate for the fiscal quarter ended September 30, 2024 show, computed as Consolidated Total Debt divided by Consolidated EBITDA?",
+          "output_type": "float",
+          "answer": 3.3
+        },
+        {
+          "question": "Which Pricing Level in the Pricing Grid corresponds to that ratio?",
+          "output_type": "str",
+          "answer": "III"
+        }
+      ]
+    },
+    {
+      "id": "credit-commitment-fee",
+      "document_id": "doc-credit-agreement",
+      "column_id": "credit-commitment-fee",
+      "question": "What is the amount, in dollars, of the commitment fee payable under Section 2.09(a) for the fiscal quarter ended September 30, 2024? Answer with the number only.",
+      "answer": 92000.0,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 3290,
+          "end": 3546,
+          "text": "\"Commitment Fee Rate\" means, for any fiscal quarter, the rate per annum set forth in the Pricing Grid under the caption \"Commitment Fee Rate\" opposite the Pricing Level determined from the Compliance Certificate delivered in respect of such fiscal quarter.",
+          "role": "definition"
+        },
+        {
+          "start": 13646,
+          "end": 13881,
+          "text": "a commitment fee for each fiscal quarter equal to the Commitment Fee Rate for such fiscal quarter multiplied by the actual daily amount by which the Aggregate Commitments exceed the Total Outstandings, averaged over such fiscal quarter",
+          "role": "clause"
+        },
+        {
+          "start": 14511,
+          "end": 14714,
+          "text": "All other computations of fees and interest, including the commitment fee under Section 2.09(a), shall be made on the basis of a 360-day year and the actual number of days elapsed in the relevant period.",
+          "role": "clause"
+        },
+        {
+          "start": 25344,
+          "end": 25441,
+          "text": "III | Greater than or equal to 3.00 to 1.00 but less than 3.75 to 1.00 | 2.125% | 1.125% | 0.300%",
+          "role": "schedule"
+        },
+        {
+          "start": 25717,
+          "end": 25737,
+          "text": "Total | $250,000,000",
+          "role": "schedule"
+        },
+        {
+          "start": 25884,
+          "end": 25981,
+          "text": "in respect of the fiscal quarter ended September 30, 2024, which fiscal quarter comprised 92 days",
+          "role": "schedule"
+        },
+        {
+          "start": 25998,
+          "end": 26061,
+          "text": "Consolidated Total Debt as of September 30, 2024 | $412,500,000",
+          "role": "schedule"
+        },
+        {
+          "start": 26062,
+          "end": 26148,
+          "text": "Consolidated EBITDA for the Measurement Period ended September 30, 2024 | $125,000,000",
+          "role": "schedule"
+        },
+        {
+          "start": 26245,
+          "end": 26340,
+          "text": "Average daily Total Outstandings for the fiscal quarter ended September 30, 2024 | $130,000,000",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "What Commitment Fee Rate, in percent per annum, applies to the fiscal quarter ended September 30, 2024?",
+          "output_type": "float",
+          "answer": 0.3
+        },
+        {
+          "question": "By how many dollars did the Aggregate Commitments exceed the average daily Total Outstandings in that fiscal quarter?",
+          "output_type": "float",
+          "answer": 120000000.0
+        },
+        {
+          "question": "How many days did that fiscal quarter comprise?",
+          "output_type": "int",
+          "answer": 92
+        }
+      ]
+    },
+    {
+      "id": "credit-dayton-prepayment",
+      "document_id": "doc-credit-agreement",
+      "column_id": "credit-dayton-prepayment",
+      "question": "What principal amount of Loans, in dollars, must the Borrower prepay under Section 2.05(b) as a result of the Dayton Terminal Disposition? Answer with the number only.",
+      "answer": 6000000.0,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 1685,
+          "end": 1801,
+          "text": "(b) 50% if the Consolidated Total Leverage Ratio is greater than or equal to 2.50 to 1.00 but less than 3.50 to 1.00",
+          "role": "definition"
+        },
+        {
+          "start": 6716,
+          "end": 7224,
+          "text": "\"Net Cash Proceeds\" means, with respect to any Disposition, the gross cash proceeds received by the Borrower or any Subsidiary in respect of such Disposition, net of (a) the reasonable out-of-pocket transaction costs incurred in connection with such Disposition, (b) taxes paid or reasonably estimated to be payable as a result of such Disposition, and (c) the principal amount of any Indebtedness that is secured by the applicable asset and that is required to be repaid in connection with such Disposition.",
+          "role": "definition"
+        },
+        {
+          "start": 12018,
+          "end": 12139,
+          "text": "prepay the Loans in an aggregate principal amount equal to the Applicable Prepayment Percentage of such Net Cash Proceeds",
+          "role": "clause"
+        },
+        {
+          "start": 25998,
+          "end": 26061,
+          "text": "Consolidated Total Debt as of September 30, 2024 | $412,500,000",
+          "role": "schedule"
+        },
+        {
+          "start": 26062,
+          "end": 26148,
+          "text": "Consolidated EBITDA for the Measurement Period ended September 30, 2024 | $125,000,000",
+          "role": "schedule"
+        },
+        {
+          "start": 26654,
+          "end": 26751,
+          "text": "Dayton Terminal Disposition | December 2, 2024 | $18,400,000 | $650,000 | $2,150,000 | $3,600,000",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "What are the Net Cash Proceeds, in dollars, of the Dayton Terminal Disposition?",
+          "output_type": "float",
+          "answer": 12000000.0
+        },
+        {
+          "question": "What Applicable Prepayment Percentage, in percent, applies to that Disposition?",
+          "output_type": "float",
+          "answer": 50.0
+        }
+      ]
+    },
+    {
+      "id": "credit-maturity-date",
+      "document_id": "doc-credit-agreement",
+      "column_id": "credit-maturity-date",
+      "question": "On what calendar date does the Maturity Date fall? Answer with the date written as Month D, YYYY.",
+      "answer": "March 14, 2029",
+      "answer_type": "string",
+      "evidence": [
+        {
+          "start": 3007,
+          "end": 3035,
+          "text": "which date is March 14, 2024",
+          "role": "definition"
+        },
+        {
+          "start": 6402,
+          "end": 6478,
+          "text": "\"Maturity Date\" means the date that is five (5) years after the Closing Date",
+          "role": "definition"
+        }
+      ],
+      "aliases": [
+        "2029-03-14",
+        "14 March 2029",
+        "March 14 2029"
+      ],
+      "steps": [
+        {
+          "question": "What is the Closing Date?",
+          "output_type": "str",
+          "answer": "March 14, 2024"
+        }
+      ]
+    },
+    {
+      "id": "credit-coverage-minimum-2025",
+      "document_id": "doc-credit-agreement",
+      "column_id": "credit-coverage-minimum-2025",
+      "question": "What is the minimum Consolidated Interest Coverage Ratio that the Borrower must maintain as of the end of the fiscal quarter ending December 31, 2025? Answer with the first number of the ratio only (for example 2.5 for 2.50 to 1.00).",
+      "answer": 3.25,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 21281,
+          "end": 21511,
+          "text": "The Borrower shall not permit the Consolidated Interest Coverage Ratio as of the end of any fiscal quarter of the Borrower to be less than the ratio set forth on Schedule 7.11 opposite the period in which such fiscal quarter ends.",
+          "role": "clause"
+        },
+        {
+          "start": 27032,
+          "end": 27088,
+          "text": "January 1, 2025 through December 31, 2025 | 3.25 to 1.00",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "Which Schedule sets the minimum Consolidated Interest Coverage Ratio?",
+          "output_type": "str",
+          "answer": "Schedule 7.11"
+        }
+      ]
+    },
+    {
+      "id": "credit-coverage-compliance",
+      "document_id": "doc-credit-agreement",
+      "column_id": "credit-coverage-compliance",
+      "question": "Was the Borrower in compliance with the Consolidated Interest Coverage Ratio covenant in Section 7.11(b) as of September 30, 2024, on the figures in the Compliance Certificate for that fiscal quarter?",
+      "answer": true,
+      "answer_type": "bool",
+      "evidence": [
+        {
+          "start": 4387,
+          "end": 4619,
+          "text": "\"Consolidated Interest Coverage Ratio\" means, as of any date of determination, the ratio of (a) Consolidated EBITDA for the most recently completed Measurement Period to (b) Consolidated Interest Charges for such Measurement Period.",
+          "role": "definition"
+        },
+        {
+          "start": 21281,
+          "end": 21511,
+          "text": "The Borrower shall not permit the Consolidated Interest Coverage Ratio as of the end of any fiscal quarter of the Borrower to be less than the ratio set forth on Schedule 7.11 opposite the period in which such fiscal quarter ends.",
+          "role": "clause"
+        },
+        {
+          "start": 26062,
+          "end": 26148,
+          "text": "Consolidated EBITDA for the Measurement Period ended September 30, 2024 | $125,000,000",
+          "role": "schedule"
+        },
+        {
+          "start": 26149,
+          "end": 26244,
+          "text": "Consolidated Interest Charges for the Measurement Period ended September 30, 2024 | $31,250,000",
+          "role": "schedule"
+        },
+        {
+          "start": 26978,
+          "end": 27031,
+          "text": "Closing Date through December 31, 2024 | 3.00 to 1.00",
+          "role": "schedule"
+        }
+      ],
+      "steps": [
+        {
+          "question": "What was the Consolidated Interest Coverage Ratio as of September 30, 2024, computed as Consolidated EBITDA divided by Consolidated Interest Charges?",
+          "output_type": "float",
+          "answer": 4.0
+        },
+        {
+          "question": "What minimum ratio does Schedule 7.11 require for a fiscal quarter ending on September 30, 2024?",
+          "output_type": "float",
+          "answer": 3.0
+        }
+      ]
+    },
+    {
+      "id": "credit-floor-rate",
+      "document_id": "doc-credit-agreement",
+      "column_id": "credit-floor-rate",
+      "question": "If Term SOFR for an Interest Period were 0.50% per annum, what interest rate, in percent per annum, would a Term SOFR Loan bear for that Interest Period while the Pricing Level shown by the Compliance Certificate for the fiscal quarter ended September 30, 2024 is in effect? Answer with the number only.",
+      "answer": 2.875,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 843,
+          "end": 1154,
+          "text": "\"Adjusted Term SOFR\" means, for any Interest Period, the rate per annum equal to Term SOFR for such Interest Period plus the SOFR Adjustment; provided that if Adjusted Term SOFR as so determined would be less than the Floor, such rate shall be deemed to be equal to the Floor for all purposes of this Agreement.",
+          "role": "definition"
+        },
+        {
+          "start": 2011,
+          "end": 2290,
+          "text": "\"Applicable Rate\" means, for any day, with respect to any Term SOFR Loan or Base Rate Loan, the applicable rate per annum set forth in the Pricing Grid under the caption \"Term SOFR Loans\" or \"Base Rate Loans\", as the case may be, opposite the Pricing Level in effect on such day.",
+          "role": "definition"
+        },
+        {
+          "start": 5721,
+          "end": 5779,
+          "text": "\"Floor\" means a rate of interest equal to 0.75% per annum.",
+          "role": "definition"
+        },
+        {
+          "start": 8083,
+          "end": 8123,
+          "text": "\"SOFR Adjustment\" means 0.10% per annum.",
+          "role": "definition"
+        },
+        {
+          "start": 12527,
+          "end": 12733,
+          "text": "each Term SOFR Loan shall bear interest on the outstanding principal amount thereof for each Interest Period at a rate per annum equal to Adjusted Term SOFR for such Interest Period plus the Applicable Rate",
+          "role": "clause"
+        },
+        {
+          "start": 25344,
+          "end": 25441,
+          "text": "III | Greater than or equal to 3.00 to 1.00 but less than 3.75 to 1.00 | 2.125% | 1.125% | 0.300%",
+          "role": "schedule"
+        },
+        {
+          "start": 25998,
+          "end": 26061,
+          "text": "Consolidated Total Debt as of September 30, 2024 | $412,500,000",
+          "role": "schedule"
+        },
+        {
+          "start": 26062,
+          "end": 26148,
+          "text": "Consolidated EBITDA for the Measurement Period ended September 30, 2024 | $125,000,000",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "What is Adjusted Term SOFR, in percent per annum, for that Interest Period after applying the SOFR Adjustment and the Floor?",
+          "output_type": "float",
+          "answer": 0.75
+        },
+        {
+          "question": "What Applicable Rate, in percent per annum, applies to Term SOFR Loans at that Pricing Level?",
+          "output_type": "float",
+          "answer": 2.125
+        }
+      ]
+    },
+    {
+      "id": "credit-swing-line-sublimit",
+      "document_id": "doc-credit-agreement",
+      "column_id": "credit-swing-line-sublimit",
+      "question": "What is the amount, in dollars, of the Swing Line Sublimit? Answer with the number only.",
+      "answer": null,
+      "answer_type": "null",
+      "evidence": []
+    },
+    {
+      "id": "msa-credit-march",
+      "document_id": "doc-services-agreement",
+      "column_id": "msa-credit-march",
+      "question": "What Service Credit, in dollars, is Customer entitled to for March 2024? Answer with the number only.",
+      "answer": 7200.0,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 930,
+          "end": 1031,
+          "text": "\"Credit Cap\" means, for any calendar month, fifteen percent (15%) of the Monthly Fees for that month.",
+          "role": "definition"
+        },
+        {
+          "start": 1379,
+          "end": 1545,
+          "text": "\"Monthly Fees\" means the monthly recurring fees for the Service Tier selected in the Order Form, as set out in Part 1 of Schedule B and as adjusted under Section 4.3.",
+          "role": "definition"
+        },
+        {
+          "start": 1805,
+          "end": 2001,
+          "text": "\"Service Credit\" means, for any calendar month, the percentage of the Monthly Fees determined under Schedule C by reference to the Monthly Uptime Percentage for that month, subject to Section 5.3.",
+          "role": "definition"
+        },
+        {
+          "start": 4158,
+          "end": 4232,
+          "text": "The Service Credit for any calendar month shall not exceed the Credit Cap.",
+          "role": "clause"
+        },
+        {
+          "start": 7198,
+          "end": 7232,
+          "text": "Service Tier selected: Enterprise.",
+          "role": "schedule"
+        },
+        {
+          "start": 7573,
+          "end": 7609,
+          "text": "Enterprise | $48,000 | 500 | $60,000",
+          "role": "schedule"
+        },
+        {
+          "start": 7963,
+          "end": 8003,
+          "text": "At least 95.0% but less than 99.0% | 25%",
+          "role": "schedule"
+        },
+        {
+          "start": 8231,
+          "end": 8256,
+          "text": "March 2024 | 625 | 98.60%",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "What were the Monthly Fees, in dollars, for March 2024?",
+          "output_type": "float",
+          "answer": 48000.0
+        },
+        {
+          "question": "What percentage of the Monthly Fees does Schedule C give for the Monthly Uptime Percentage of March 2024?",
+          "output_type": "float",
+          "answer": 25.0
+        },
+        {
+          "question": "What is the Credit Cap, in dollars, for March 2024?",
+          "output_type": "float",
+          "answer": 7200.0
+        }
+      ]
+    },
+    {
+      "id": "msa-credit-february",
+      "document_id": "doc-services-agreement",
+      "column_id": "msa-credit-february",
+      "question": "What Service Credit, in dollars, is Customer entitled to for February 2024? Answer with the number only.",
+      "answer": 2400.0,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 1379,
+          "end": 1545,
+          "text": "\"Monthly Fees\" means the monthly recurring fees for the Service Tier selected in the Order Form, as set out in Part 1 of Schedule B and as adjusted under Section 4.3.",
+          "role": "definition"
+        },
+        {
+          "start": 1805,
+          "end": 2001,
+          "text": "\"Service Credit\" means, for any calendar month, the percentage of the Monthly Fees determined under Schedule C by reference to the Monthly Uptime Percentage for that month, subject to Section 5.3.",
+          "role": "definition"
+        },
+        {
+          "start": 7198,
+          "end": 7232,
+          "text": "Service Tier selected: Enterprise.",
+          "role": "schedule"
+        },
+        {
+          "start": 7573,
+          "end": 7609,
+          "text": "Enterprise | $48,000 | 500 | $60,000",
+          "role": "schedule"
+        },
+        {
+          "start": 7882,
+          "end": 7921,
+          "text": "At least 99.5% but less than 99.9% | 5%",
+          "role": "schedule"
+        },
+        {
+          "start": 8202,
+          "end": 8230,
+          "text": "February 2024 | 159 | 99.62%",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "What were the Monthly Fees, in dollars, for February 2024?",
+          "output_type": "float",
+          "answer": 48000.0
+        },
+        {
+          "question": "What percentage of the Monthly Fees does Schedule C give for the Monthly Uptime Percentage of February 2024?",
+          "output_type": "float",
+          "answer": 5.0
+        }
+      ]
+    },
+    {
+      "id": "msa-liability-cap",
+      "document_id": "doc-services-agreement",
+      "column_id": "msa-liability-cap",
+      "question": "What is the Liability Cap, in dollars, for a claim that arose in February 2024? Answer with the number only.",
+      "answer": 864000.0,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 680,
+          "end": 791,
+          "text": "\"Annual Fees\" means the Monthly Fees in effect at the time the relevant claim arose, multiplied by twelve (12).",
+          "role": "definition"
+        },
+        {
+          "start": 1284,
+          "end": 1377,
+          "text": "\"Liability Cap\" means an amount equal to one hundred fifty percent (150%) of the Annual Fees.",
+          "role": "definition"
+        },
+        {
+          "start": 1379,
+          "end": 1545,
+          "text": "\"Monthly Fees\" means the monthly recurring fees for the Service Tier selected in the Order Form, as set out in Part 1 of Schedule B and as adjusted under Section 4.3.",
+          "role": "definition"
+        },
+        {
+          "start": 7198,
+          "end": 7232,
+          "text": "Service Tier selected: Enterprise.",
+          "role": "schedule"
+        },
+        {
+          "start": 7573,
+          "end": 7609,
+          "text": "Enterprise | $48,000 | 500 | $60,000",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "What were the Monthly Fees, in dollars, in effect in February 2024?",
+          "output_type": "float",
+          "answer": 48000.0
+        },
+        {
+          "question": "What are the Annual Fees, in dollars, for that claim?",
+          "output_type": "float",
+          "answer": 576000.0
+        }
+      ]
+    },
+    {
+      "id": "msa-fees-year-two",
+      "document_id": "doc-services-agreement",
+      "column_id": "msa-fees-year-two",
+      "question": "What are the Monthly Fees, in dollars, during the second Contract Year? Answer with the number only.",
+      "answer": 49440.0,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 80,
+          "end": 126,
+          "text": "made as of July 1, 2023 (the \"Effective Date\")",
+          "role": "definition"
+        },
+        {
+          "start": 426,
+          "end": 678,
+          "text": "\"Adjustment Percentage\" means, for any Contract Year after the first, the lesser of (a) the CPI Change published for the twelve months ended on the May 31 preceding the first day of that Contract Year, as recorded in Part 2 of Schedule B, and (b) 3.0%.",
+          "role": "definition"
+        },
+        {
+          "start": 1379,
+          "end": 1545,
+          "text": "\"Monthly Fees\" means the monthly recurring fees for the Service Tier selected in the Order Form, as set out in Part 1 of Schedule B and as adjusted under Section 4.3.",
+          "role": "definition"
+        },
+        {
+          "start": 3620,
+          "end": 3804,
+          "text": "On the first day of each Contract Year after the first, the Monthly Fees shall increase by the Adjustment Percentage, applied to the Monthly Fees in effect immediately before that day.",
+          "role": "clause"
+        },
+        {
+          "start": 7198,
+          "end": 7232,
+          "text": "Service Tier selected: Enterprise.",
+          "role": "schedule"
+        },
+        {
+          "start": 7573,
+          "end": 7609,
+          "text": "Enterprise | $48,000 | 500 | $60,000",
+          "role": "schedule"
+        },
+        {
+          "start": 7720,
+          "end": 7739,
+          "text": "May 31, 2024 | 3.4%",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "What were the Monthly Fees, in dollars, during the first Contract Year?",
+          "output_type": "float",
+          "answer": 48000.0
+        },
+        {
+          "question": "What Adjustment Percentage, in percent, applies on the first day of the second Contract Year?",
+          "output_type": "float",
+          "answer": 3.0
+        }
+      ]
+    },
+    {
+      "id": "msa-early-termination-fee",
+      "document_id": "doc-services-agreement",
+      "column_id": "msa-early-termination-fee",
+      "question": "If Customer terminates for convenience with the termination taking effect on December 31, 2024, what Early Termination Fee, in dollars, is payable? Answer with the number only.",
+      "answer": 444960.0,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 80,
+          "end": 126,
+          "text": "made as of July 1, 2023 (the \"Effective Date\")",
+          "role": "definition"
+        },
+        {
+          "start": 426,
+          "end": 678,
+          "text": "\"Adjustment Percentage\" means, for any Contract Year after the first, the lesser of (a) the CPI Change published for the twelve months ended on the May 31 preceding the first day of that Contract Year, as recorded in Part 2 of Schedule B, and (b) 3.0%.",
+          "role": "definition"
+        },
+        {
+          "start": 793,
+          "end": 928,
+          "text": "\"Contract Year\" means each consecutive period of twelve months beginning on the Effective Date or an anniversary of the Effective Date.",
+          "role": "definition"
+        },
+        {
+          "start": 1192,
+          "end": 1282,
+          "text": "\"Initial Term\" means the period of thirty-six (36) months beginning on the Effective Date.",
+          "role": "definition"
+        },
+        {
+          "start": 2373,
+          "end": 2510,
+          "text": "\"Wind-Down Percentage\" means the percentage set out in Schedule E for the Contract Year in which the effective date of termination falls.",
+          "role": "definition"
+        },
+        {
+          "start": 3620,
+          "end": 3804,
+          "text": "On the first day of each Contract Year after the first, the Monthly Fees shall increase by the Adjustment Percentage, applied to the Monthly Fees in effect immediately before that day.",
+          "role": "clause"
+        },
+        {
+          "start": 6340,
+          "end": 6601,
+          "text": "The Early Termination Fee is equal to the Wind-Down Percentage multiplied by the Monthly Fees in effect on the effective date of termination, multiplied by the number of full calendar months remaining in the Initial Term after the effective date of termination.",
+          "role": "clause"
+        },
+        {
+          "start": 7573,
+          "end": 7609,
+          "text": "Enterprise | $48,000 | 500 | $60,000",
+          "role": "schedule"
+        },
+        {
+          "start": 7720,
+          "end": 7739,
+          "text": "May 31, 2024 | 3.4%",
+          "role": "schedule"
+        },
+        {
+          "start": 8389,
+          "end": 8415,
+          "text": "Second Contract Year | 50%",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "What Wind-Down Percentage, in percent, applies to a termination taking effect on December 31, 2024?",
+          "output_type": "float",
+          "answer": 50.0
+        },
+        {
+          "question": "What are the Monthly Fees, in dollars, in effect on December 31, 2024?",
+          "output_type": "float",
+          "answer": 49440.0
+        },
+        {
+          "question": "How many full calendar months remain in the Initial Term after December 31, 2024?",
+          "output_type": "int",
+          "answer": 18
+        }
+      ]
+    },
+    {
+      "id": "msa-initial-term-end",
+      "document_id": "doc-services-agreement",
+      "column_id": "msa-initial-term-end",
+      "question": "What is the last day of the Initial Term? Answer with the date written as Month D, YYYY.",
+      "answer": "June 30, 2026",
+      "answer_type": "string",
+      "evidence": [
+        {
+          "start": 80,
+          "end": 126,
+          "text": "made as of July 1, 2023 (the \"Effective Date\")",
+          "role": "definition"
+        },
+        {
+          "start": 1192,
+          "end": 1282,
+          "text": "\"Initial Term\" means the period of thirty-six (36) months beginning on the Effective Date.",
+          "role": "definition"
+        }
+      ],
+      "aliases": [
+        "2026-06-30",
+        "30 June 2026",
+        "June 30 2026"
+      ],
+      "steps": [
+        {
+          "question": "What is the Effective Date?",
+          "output_type": "str",
+          "answer": "July 1, 2023"
+        }
+      ]
+    },
+    {
+      "id": "msa-professional-services-rate",
+      "document_id": "doc-services-agreement",
+      "column_id": "msa-professional-services-rate",
+      "question": "What hourly rate, in dollars, does the Agreement fix for professional services outside the scope of the Order Form? Answer with the number only.",
+      "answer": null,
+      "answer_type": "null",
+      "evidence": []
+    },
+    {
+      "id": "lease-base-rent-year-three",
+      "document_id": "doc-office-lease",
+      "column_id": "lease-base-rent-year-three",
+      "question": "What is the Base Rent, in dollars, for the third Lease Year? Answer with the number only.",
+      "answer": 431250.0,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 453,
+          "end": 516,
+          "text": "1.3 Rentable Area of the Premises. 12,500 rentable square feet.",
+          "role": "clause"
+        },
+        {
+          "start": 982,
+          "end": 1099,
+          "text": "\"Annual Rate\" means, for any Lease Year, the rate per rentable square foot set out for that Lease Year in Schedule 1.",
+          "role": "definition"
+        },
+        {
+          "start": 1101,
+          "end": 1255,
+          "text": "\"Base Rent\" means, for any Lease Year, the annual amount obtained by multiplying the Rentable Area of the Premises by the Annual Rate for that Lease Year.",
+          "role": "definition"
+        },
+        {
+          "start": 6930,
+          "end": 6940,
+          "text": "3 | $34.50",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "What is the Annual Rate, in dollars per rentable square foot, for the third Lease Year?",
+          "output_type": "float",
+          "answer": 34.5
+        },
+        {
+          "question": "What is the Rentable Area of the Premises, in rentable square feet?",
+          "output_type": "float",
+          "answer": 12500.0
+        }
+      ]
+    },
+    {
+      "id": "lease-opex-2024",
+      "document_id": "doc-office-lease",
+      "column_id": "lease-opex-2024",
+      "question": "What amount, in dollars, must Tenant pay under Section 5.1 for calendar year 2024? Answer with the number only.",
+      "answer": 9000.0,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 453,
+          "end": 516,
+          "text": "1.3 Rentable Area of the Premises. 12,500 rentable square feet.",
+          "role": "clause"
+        },
+        {
+          "start": 518,
+          "end": 582,
+          "text": "1.4 Rentable Area of the Building. 100,000 rentable square feet.",
+          "role": "clause"
+        },
+        {
+          "start": 694,
+          "end": 732,
+          "text": "1.7 Base Year. The calendar year 2023.",
+          "role": "clause"
+        },
+        {
+          "start": 1843,
+          "end": 2026,
+          "text": "\"Operating Expense Excess\" means, for any calendar year after the Base Year, the amount by which Operating Expenses for that calendar year exceed Operating Expenses for the Base Year.",
+          "role": "definition"
+        },
+        {
+          "start": 2464,
+          "end": 2607,
+          "text": "\"Tenant's Proportionate Share\" means the Rentable Area of the Premises divided by the Rentable Area of the Building, expressed as a percentage.",
+          "role": "definition"
+        },
+        {
+          "start": 3387,
+          "end": 3521,
+          "text": "Tenant shall pay to Landlord, as Additional Rent, Tenant's Proportionate Share of the Operating Expense Excess for that calendar year.",
+          "role": "clause"
+        },
+        {
+          "start": 7040,
+          "end": 7057,
+          "text": "2023 | $1,300,000",
+          "role": "schedule"
+        },
+        {
+          "start": 7058,
+          "end": 7075,
+          "text": "2024 | $1,372,000",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "What is Tenant's Proportionate Share, in percent?",
+          "output_type": "float",
+          "answer": 12.5
+        },
+        {
+          "question": "What is the Operating Expense Excess, in dollars, for calendar year 2024?",
+          "output_type": "float",
+          "answer": 72000.0
+        }
+      ]
+    },
+    {
+      "id": "lease-opex-2025",
+      "document_id": "doc-office-lease",
+      "column_id": "lease-opex-2025",
+      "question": "What amount, in dollars, must Tenant pay under Article 5 for calendar year 2025, after applying any limitation in that Article? Answer with the number only.",
+      "answer": 18000.0,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 453,
+          "end": 516,
+          "text": "1.3 Rentable Area of the Premises. 12,500 rentable square feet.",
+          "role": "clause"
+        },
+        {
+          "start": 518,
+          "end": 582,
+          "text": "1.4 Rentable Area of the Building. 100,000 rentable square feet.",
+          "role": "clause"
+        },
+        {
+          "start": 694,
+          "end": 732,
+          "text": "1.7 Base Year. The calendar year 2023.",
+          "role": "clause"
+        },
+        {
+          "start": 1843,
+          "end": 2026,
+          "text": "\"Operating Expense Excess\" means, for any calendar year after the Base Year, the amount by which Operating Expenses for that calendar year exceed Operating Expenses for the Base Year.",
+          "role": "definition"
+        },
+        {
+          "start": 2464,
+          "end": 2607,
+          "text": "\"Tenant's Proportionate Share\" means the Rentable Area of the Premises divided by the Rentable Area of the Building, expressed as a percentage.",
+          "role": "definition"
+        },
+        {
+          "start": 3387,
+          "end": 3521,
+          "text": "Tenant shall pay to Landlord, as Additional Rent, Tenant's Proportionate Share of the Operating Expense Excess for that calendar year.",
+          "role": "clause"
+        },
+        {
+          "start": 3556,
+          "end": 3762,
+          "text": "the amount payable by Tenant under Section 5.1 for any calendar year shall not exceed two hundred percent (200%) of the amount payable by Tenant under Section 5.1 for the immediately preceding calendar year",
+          "role": "clause"
+        },
+        {
+          "start": 7040,
+          "end": 7057,
+          "text": "2023 | $1,300,000",
+          "role": "schedule"
+        },
+        {
+          "start": 7058,
+          "end": 7075,
+          "text": "2024 | $1,372,000",
+          "role": "schedule"
+        },
+        {
+          "start": 7076,
+          "end": 7093,
+          "text": "2025 | $1,460,000",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "What is Tenant's Proportionate Share of the Operating Expense Excess, in dollars, for calendar year 2025 before any limitation?",
+          "output_type": "float",
+          "answer": 20000.0
+        },
+        {
+          "question": "What amount, in dollars, was payable by Tenant under Section 5.1 for calendar year 2024?",
+          "output_type": "float",
+          "answer": 9000.0
+        }
+      ]
+    },
+    {
+      "id": "lease-security-deposit",
+      "document_id": "doc-office-lease",
+      "column_id": "lease-security-deposit",
+      "question": "What is the amount, in dollars, of the Security Deposit? Answer with the number only.",
+      "answer": 100000.0,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 453,
+          "end": 516,
+          "text": "1.3 Rentable Area of the Premises. 12,500 rentable square feet.",
+          "role": "clause"
+        },
+        {
+          "start": 1101,
+          "end": 1255,
+          "text": "\"Base Rent\" means, for any Lease Year, the annual amount obtained by multiplying the Rentable Area of the Premises by the Annual Rate for that Lease Year.",
+          "role": "definition"
+        },
+        {
+          "start": 1562,
+          "end": 1665,
+          "text": "\"Monthly Base Rent\" means, for any Lease Year, one-twelfth (1/12) of the Base Rent for that Lease Year.",
+          "role": "definition"
+        },
+        {
+          "start": 2319,
+          "end": 2462,
+          "text": "\"Security Deposit\" means an amount equal to three (3) installments of Monthly Base Rent calculated at the Annual Rate for the first Lease Year.",
+          "role": "definition"
+        },
+        {
+          "start": 6908,
+          "end": 6918,
+          "text": "1 | $32.00",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "What is the Base Rent, in dollars, for the first Lease Year?",
+          "output_type": "float",
+          "answer": 400000.0
+        }
+      ]
+    },
+    {
+      "id": "lease-holdover-rent",
+      "document_id": "doc-office-lease",
+      "column_id": "lease-holdover-rent",
+      "question": "What Holdover Rent, in dollars, is payable for each month of a holdover after the Term expires? Answer with the number only.",
+      "answer": 57421.88,
+      "answer_type": "number",
+      "evidence": [
+        {
+          "start": 453,
+          "end": 516,
+          "text": "1.3 Rentable Area of the Premises. 12,500 rentable square feet.",
+          "role": "clause"
+        },
+        {
+          "start": 626,
+          "end": 692,
+          "text": "1.6 Term. Five (5) Lease Years beginning on the Commencement Date.",
+          "role": "clause"
+        },
+        {
+          "start": 1101,
+          "end": 1255,
+          "text": "\"Base Rent\" means, for any Lease Year, the annual amount obtained by multiplying the Rentable Area of the Premises by the Annual Rate for that Lease Year.",
+          "role": "definition"
+        },
+        {
+          "start": 1257,
+          "end": 1420,
+          "text": "\"Holdover Rent\" means, for each month of any holdover, one hundred fifty percent (150%) of the Monthly Base Rent in effect during the final Lease Year of the Term.",
+          "role": "definition"
+        },
+        {
+          "start": 1562,
+          "end": 1665,
+          "text": "\"Monthly Base Rent\" means, for any Lease Year, one-twelfth (1/12) of the Base Rent for that Lease Year.",
+          "role": "definition"
+        },
+        {
+          "start": 6952,
+          "end": 6962,
+          "text": "5 | $36.75",
+          "role": "schedule"
+        }
+      ],
+      "tolerance": 0.0005,
+      "steps": [
+        {
+          "question": "Which Lease Year is the final Lease Year of the Term?",
+          "output_type": "int",
+          "answer": 5
+        },
+        {
+          "question": "What is the Monthly Base Rent, in dollars, during the final Lease Year?",
+          "output_type": "float",
+          "answer": 38281.25
+        }
+      ]
+    },
+    {
+      "id": "lease-permitted-transfer",
+      "document_id": "doc-office-lease",
+      "column_id": "lease-permitted-transfer",
+      "question": "May Tenant assign the Lease, without Landlord's consent, to an entity under common control with Tenant whose net worth is at least equal to Tenant's net worth on the date of the Lease?",
+      "answer": true,
+      "answer_type": "bool",
+      "evidence": [
+        {
+          "start": 2028,
+          "end": 2224,
+          "text": "\"Permitted Transferee\" means (a) any entity that controls, is controlled by or is under common control with Tenant, or (b) any entity that acquires all or substantially all of the assets of Tenant",
+          "role": "definition"
+        },
+        {
+          "start": 5634,
+          "end": 5792,
+          "text": "Except as provided in Section 11.3, Tenant shall not assign this Lease or sublet all or any part of the Premises without the prior written consent of Landlord",
+          "role": "clause"
+        },
+        {
+          "start": 5958,
+          "end": 6134,
+          "text": "Tenant may, without Landlord's consent but upon at least fifteen (15) days' prior written notice to Landlord, assign this Lease or sublet the Premises to a Permitted Transferee",
+          "role": "clause"
+        }
+      ],
+      "steps": [
+        {
+          "question": "Is an entity under common control with Tenant, with that net worth, a Permitted Transferee?",
+          "output_type": "bool",
+          "answer": true
+        }
+      ]
+    },
+    {
+      "id": "lease-term-expiry",
+      "document_id": "doc-office-lease",
+      "column_id": "lease-term-expiry",
+      "question": "What is the last day of the Term? Answer with the date written as Month D, YYYY.",
+      "answer": "January 31, 2028",
+      "answer_type": "string",
+      "evidence": [
+        {
+          "start": 584,
+          "end": 624,
+          "text": "1.5 Commencement Date. February 1, 2023.",
+          "role": "clause"
+        },
+        {
+          "start": 626,
+          "end": 692,
+          "text": "1.6 Term. Five (5) Lease Years beginning on the Commencement Date.",
+          "role": "clause"
+        },
+        {
+          "start": 1422,
+          "end": 1560,
+          "text": "\"Lease Year\" means each consecutive period of twelve months beginning on the Commencement Date or an anniversary of the Commencement Date.",
+          "role": "definition"
+        }
+      ],
+      "aliases": [
+        "2028-01-31",
+        "31 January 2028",
+        "January 31 2028"
+      ],
+      "steps": [
+        {
+          "question": "What is the Commencement Date?",
+          "output_type": "str",
+          "answer": "February 1, 2023"
+        }
+      ]
+    },
+    {
+      "id": "lease-parking-charge",
+      "document_id": "doc-office-lease",
+      "column_id": "lease-parking-charge",
+      "question": "What monthly charge, in dollars per parking space, does the Lease fix for Tenant's parking? Answer with the number only.",
+      "answer": null,
+      "answer_type": "null",
+      "evidence": []
+    }
+  ]
+}

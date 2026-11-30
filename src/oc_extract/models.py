@@ -13,9 +13,14 @@ from datetime import datetime
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
-from oc_extract.constants import DEFAULT_EXTRACT_TASK_NAME, RECORD_SCHEMA_VERSION
+from oc_extract.constants import (
+    DEFAULT_EVIDENCE_ROLE,
+    DEFAULT_EXTRACT_TASK_NAME,
+    DEFAULT_REASONING_KIND,
+    RECORD_SCHEMA_VERSION,
+)
 from oc_extract.layout import PageSize
 
 
@@ -103,6 +108,21 @@ class Document(BaseModel):
     text_url: str | None = None
 
 
+class ColumnStep(BaseModel):
+    """One declared hop of a column: a sub-question and the type of its answer.
+
+    ``output_type`` is a primitive (``str``, ``int``, ``float``, ``bool``)
+    or ``list[<primitive>]``; ``type`` is accepted as another name for it.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+
+    question: str
+    output_type: str = Field(
+        default="str", validation_alias=AliasChoices("output_type", "type")
+    )
+
+
 class Column(BaseModel):
     """One configured field of a fieldset (server: ``extracts.models.Column``)."""
 
@@ -120,6 +140,9 @@ class Column(BaseModel):
     is_manual_entry: bool = False
     task_name: str = DEFAULT_EXTRACT_TASK_NAME
     display_order: int = 0
+    #: Optional ordered hops the agent answers on the way to the value. Not
+    #: an OpenContracts column field: bundles and fieldsets JSON supply it.
+    steps: tuple[ColumnStep, ...] = ()
 
 
 class Fieldset(BaseModel):
@@ -196,11 +219,88 @@ class GroundedSpan(BaseModel):
 
 
 class TokenUsage(BaseModel):
-    """Aggregate model usage for one cell."""
+    """Aggregate model usage for one cell.
+
+    ``input_tokens`` counts every prompt token; ``cache_read_tokens`` and
+    ``cache_write_tokens`` say how many of those the provider served from,
+    or wrote to, its prompt cache.
+    """
 
     requests: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+
+
+class Evidence(BaseModel):
+    """A passage the agent quoted in support of its answer.
+
+    ``verified`` is true when ``quote`` was found in the document text:
+    ``char_start`` / ``char_end`` then give where, ``matched_text`` what the
+    document says there, and ``annotation_type`` / ``page`` /
+    ``annotation_json`` / ``page_sizes`` the same location in
+    OpenContracts' native form (as on :class:`GroundedSpan`). An unverified
+    quote keeps the agent's wording and has no location.
+    """
+
+    #: Referenced by reasoning steps and declared hops (``e1``, ``e2``, ...).
+    id: str
+    #: The annotation the agent cited, when it named one.
+    annotation_id: str | None = None
+    quote: str
+    #: What the passage does for the answer: ``value``, ``definition``,
+    #: ``reference``, ``schedule``, ``condition`` or ``other``.
+    role: str = DEFAULT_EVIDENCE_ROLE
+    verified: bool = False
+    char_start: int | None = None
+    char_end: int | None = None
+    matched_text: str | None = None
+    match_type: str | None = None
+    match_quality: float | None = None
+    #: Most specific annotations that contain the match.
+    annotation_ids: list[str] = Field(default_factory=list)
+    annotation_type: str | None = None
+    page: int | None = None
+    annotation_json: dict[str, Any] | None = None
+    page_sizes: dict[str, PageSize] | None = None
+
+
+class Computation(BaseModel):
+    """Arithmetic behind a reasoning step.
+
+    ``verified`` is true when ``result`` is what ``expression`` evaluates
+    to, either because the agent ran it through the ``calculate`` tool or
+    because the package re-evaluated it.
+    """
+
+    expression: str
+    result: float | int | None = None
+    verified: bool = False
+
+
+class ReasoningStep(BaseModel):
+    """One step of how the answer was reached, in order."""
+
+    index: int
+    #: ``lookup``, ``definition``, ``reference``, ``computation`` or
+    #: ``inference``.
+    kind: str = DEFAULT_REASONING_KIND
+    statement: str
+    #: Ids of the :class:`Evidence` this step rests on.
+    evidence_ids: list[str] = Field(default_factory=list)
+    computation: Computation | None = None
+
+
+class StepResult(BaseModel):
+    """The answer to one declared hop of the column (``Column.steps``)."""
+
+    index: int
+    question: str
+    output_type: str
+    value: Any = None
+    #: Ids of the :class:`Evidence` that support this hop.
+    evidence_ids: list[str] = Field(default_factory=list)
 
 
 class ExtractionRecord(BaseModel):
@@ -228,3 +328,10 @@ class ExtractionRecord(BaseModel):
     completed_at: datetime
     #: Full pydantic-ai message history; only present with ``include_llm_log``.
     llm_call_log: list[Any] | None = None
+    #: Passages the agent quoted for the answer, each checked against the
+    #: document. Empty under the legacy protocol.
+    evidence: list[Evidence] = Field(default_factory=list)
+    #: Ordered steps from the evidence to the answer, computations included.
+    reasoning: list[ReasoningStep] = Field(default_factory=list)
+    #: Answers to the column's declared hops, in their declared order.
+    steps: list[StepResult] = Field(default_factory=list)

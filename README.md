@@ -31,8 +31,12 @@ out/
 3. **Extraction engine.** A pydantic-ai agent extracts one field from one
    document at a time. It builds a prompt from the column's query, examples,
    and fenced constraints. Short documents with full text can be included in
-   the prompt. The engine validates the typed result and grounds extracted
-   strings in the document text when possible.
+   the prompt. Before it commits, the agent resolves the defined terms and
+   cross-references the answer depends on, and it returns the passages and
+   the reasoning behind the value along with it. The engine validates the
+   typed result, checks every quoted passage against the document, and
+   grounds extracted strings in the document text when possible. See
+   [Multi-hop extraction](#multi-hop-extraction).
 4. **Writer.** The CLI streams results to local JSONL files and records run
    state in the manifest.
 
@@ -50,8 +54,21 @@ pip install "tabula-razer[openai] @ git+https://github.com/Open-Source-Legal/tab
 pip install -e ".[all,test]"
 ```
 
-Python 3.10+, Linux / macOS / Windows. Provider keys come from the usual
-environment variables (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...).
+Python 3.10+, Linux / macOS / Windows.
+
+Provider keys come from the usual environment variables (`OPENAI_API_KEY`,
+`ANTHROPIC_API_KEY`, ...), and they must be exported into the environment
+of the process: the package does not read a `.env` file. Either export the
+key, or pass it for one command only:
+
+```bash
+export ANTHROPIC_API_KEY=...          # for the shell session
+
+# or for a single command, from a .env file, without echoing it
+ANTHROPIC_API_KEY="$(sed -n 's/^ANTHROPIC_API_KEY=//p' .env)" \
+  tabula-razer run --bundle bundle.json --fieldset fs-1 --corpus c-1 \
+  --output-dir out/ --model anthropic:claude-sonnet-5-5
+```
 
 ## Upstream requirements
 
@@ -121,6 +138,12 @@ keys.
 | `--concurrency` | 4 | Concurrent cells, and documents held in memory. |
 | `--request-limit` | 20 | Model requests allowed per cell. |
 | `--full-text-char-limit` | 24000 | Documents this short are inlined into the prompt. |
+| `--reasoning-effort` | model default | `minimal`, `low`, `medium`, `high`, `xhigh` or `max`: how much reasoning/thinking to ask of the model. |
+| `--legacy-protocol` | off | Run the 0.1.0b2 protocol: its prompts, tools and result schema, with no evidence or reasoning. See [Multi-hop extraction](#multi-hop-extraction). |
+| `--require-evidence` | off | Fail a cell (`evidence_unverified`) whose answer has no evidence that can be found in the document. |
+| `--evidence-retries` | 1 | Times the model is asked to correct a quote that cannot be found. |
+| `--no-prompt-cache` | off | Do not mark the document as a prompt-cache breakpoint. |
+| `--all-extracts` | off | Run every extract of a `--bundle`, each into its own directory under `--output-dir` (how a benchmark is run; see [Evaluation](#evaluation)). |
 | `--no-semantic-search` | off | Drop the server-side `semanticSearch` tool; keyword search over annotations is always available. |
 | `--no-grounding` | off | Skip locating extracted strings in the text. |
 | `--no-layout` | off | Ignore PDF token layers: locate annotations by text search and ground values without bounding boxes. |
@@ -164,8 +187,10 @@ so row order follows completion order.
   - `not_found`: the agent explicitly committed to "not in this document" (`failure_mode: agent_committed_none`);
   - `failed`: no answer. `failure_mode` says why:
     - from the server's vocabulary: `usage_limit_exceeded`, `tool_loop_no_output`, `no_final_response`;
-    - added by this package: `invalid_output`, `invalid_column`, `document_load_failed`, `insufficient_document_text`, `exception`.
+    - added by this package: `invalid_output`, `invalid_column`, `document_load_failed`, `insufficient_document_text`, `exception`, and, only with `--require-evidence`, `evidence_unverified`.
 - **`sources`**: annotation IDs the agent's tools surfaced while answering. These are the citations, the same signal as the server's `Datacell.sources`.
+- **`evidence`**, **`reasoning`**, **`steps`**: the passages the agent quoted for the answer, each checked against the document; the ordered steps from those passages to the answer; and the answers to the column's declared hops. See [Multi-hop extraction](#multi-hop-extraction). All three are empty lists under `--legacy-protocol`.
+- **`usage`**: requests and tokens for the cell. `input_tokens` counts every prompt token; `cache_read_tokens` and `cache_write_tokens` say how many of them the provider read from, or wrote to, its prompt cache.
 - **`grounding`**: where each extracted string sits in the document text, plus the most specific annotations containing it. Each span also gives its OpenContracts-native location, ready to highlight or import as an annotation:
   - **`annotation_type`**: `TOKEN_LABEL` for a PDF whose PAWLS layer is in use, otherwise `SPAN_LABEL`;
   - **`page`**: for a token location, its first page;
@@ -198,6 +223,206 @@ rest. Start in a fresh directory if earlier output lacks a run identity.
 The `skipped_columns` list covers manual-entry metadata columns, columns
 with a custom server-side `task_name`, and columns with neither `query` nor
 `match_text`.
+
+## Multi-hop extraction
+
+A contract's answer is often one or two hops from the passage that first
+matches the question: the clause says "the Applicable Rate", the definition
+of that term points at a pricing schedule, and the figure in the schedule
+has to be combined with another. By default the agent follows those hops
+before it commits, and the record keeps what it relied on.
+
+**Protocol.** The system prompt has the agent find the passage, then check
+what the passage depends on: look up each defined term the answer turns on
+(`find_definition`), open each cross-reference (`resolve_reference`), read
+schedules as tables (`read_table`), and run any arithmetic through
+`calculate`. It stops when the answer no longer depends on something it has
+not read.
+
+**Evidence.** With the value, the agent returns the passages the answer
+rests on, each a verbatim quote with a role. Every quote is located in the
+document with the grounding aligner (exact, then whitespace- and
+case-normalised, then fuzzy at a similarity of at least 0.9), first inside
+the annotation the agent cited and then anywhere:
+
+```json
+"evidence": [
+  {"id": "e1", "role": "definition", "annotation_id": "lease-015",
+   "quote": "\"Base Rent\" means, for any Lease Year, the annual amount obtained by multiplying the Rentable Area of the Premises by the Annual Rate for that Lease Year.",
+   "verified": true, "char_start": 1157, "char_end": 1309, "match_type": "exact", "match_quality": 1.0,
+   "matched_text": "\"Base Rent\" means, ...", "annotation_ids": ["lease-015"],
+   "annotation_type": "SPAN_LABEL", "page": null,
+   "annotation_json": {"start": 1157, "end": 1309, "text": "\"Base Rent\" means, ..."}, "page_sizes": null},
+  {"id": "e2", "role": "schedule", "annotation_id": "lease-060", "quote": "3 | $34.50", "verified": true, "...": "..."}
+],
+"reasoning": [
+  {"index": 1, "kind": "definition", "statement": "Base Rent is the Rentable Area times the Annual Rate.",
+   "evidence_ids": ["e1"], "computation": null},
+  {"index": 2, "kind": "computation", "statement": "12,500 square feet at $34.50.", "evidence_ids": ["e2", "e3"],
+   "computation": {"expression": "12500 * 34.5", "result": 431250.0, "verified": true}}
+]
+```
+
+- A **verified** quote carries its character span and the same
+  OpenContracts-native location a grounding span has (`TOKEN_LABEL` with
+  page bounds for a PDF whose PAWLS layer is in use, otherwise `SPAN_LABEL`).
+  An unverified quote keeps the agent's wording and has no location.
+- `role` is one of `value`, `definition`, `reference`, `schedule`,
+  `condition`, `other`.
+- A quote that cannot be found is sent back to the model once
+  (`--evidence-retries`) with the instruction to quote exactly. If it still
+  cannot be found, the answer is recorded with that quote marked
+  `"verified": false`.
+- **Evidence never costs a cell its answer** unless you ask it to. A cell
+  whose value has the right type completes whatever its evidence looks like:
+  malformed evidence is dropped, the evidence retry never uses the last
+  output retry, and if the run ends during a retry (request budget, output
+  retries) the value already committed is kept. `--require-evidence`
+  changes that: a non-null answer with no evidence, or with an unverified
+  quote, fails with `failure_mode: evidence_unverified`.
+- A computation step is `verified` when its expression was run through the
+  `calculate` tool, or when re-evaluating it gives the stated result. Every
+  `calculate` call is recorded in `reasoning`, including ones the agent did
+  not mention.
+
+**Declared hops.** A column can spell the hops out. `steps` is an ordered
+list of sub-questions with types (`str`, `int`, `float`, `bool` or a list
+of one); the agent answers each on the way, and the record's `steps` holds
+each value with the evidence that supports it. Bundles and `--fieldsets`
+JSON accept it (`type` and `output_type` are the same key):
+
+```json
+{"id": "c1", "name": "Base Rent, year 3", "output_type": "float",
+ "query": "What is the Base Rent, in dollars, for the third Lease Year?",
+ "steps": [{"question": "What is the Annual Rate for the third Lease Year?", "type": "float"},
+           {"question": "What is the Rentable Area of the Premises?", "type": "float"}]}
+```
+
+```json
+"steps": [{"index": 1, "question": "What is the Annual Rate for the third Lease Year?",
+           "output_type": "float", "value": 34.5, "evidence_ids": ["e2"]},
+          {"index": 2, "question": "What is the Rentable Area of the Premises?",
+           "output_type": "float", "value": 12500.0, "evidence_ids": ["e3"]}]
+```
+
+`steps` is not an OpenContracts column field, so columns read over GraphQL
+have none.
+
+**Constraints are enforced.** Under this protocol a column's
+`limit_to_label` and `must_contain_text` narrow what the search tools
+return, instead of only being stated in the prompt. `limit_to_label` keeps
+`search_annotations`, `similarity_search` and `search_text` to annotations
+with that label, what is nested in them, and the sections that contain
+them; a document in which no annotation carries the label is searched
+whole. `must_contain_text` keeps them to sections that contain the text; if
+nothing does, the tools say so and the agent answers null.
+
+**Documents without annotations.** A document that has text but no
+annotations gets paragraph annotations made from the text (headings are
+recognised by their shape and parent what follows), so search, outline and
+subtree reads work on it. Their ids start with `tr-chunk-`. They exist only
+in the index, so they never appear in `sources`; evidence still reports the
+character span.
+
+**Prompt layout and caching.** When the document fits
+`--full-text-char-limit`, it goes into the conversation ahead of the
+question, in a message of its own that ends at a cache point. The system
+prompt and the document message do not depend on the column, so for a
+provider with prompt caching every request of a cell, and every other
+column of the document with the same result type, reuses that prefix. (The
+result tool's schema is part of the prefix, which is why the type matters.)
+For a model on the Anthropic API the runner lets the first cell of each
+result type finish before starting the others, so the document is written
+to the cache once and read from it afterwards, and the conversation is
+cached as it grows. `--no-prompt-cache` turns both off.
+
+**Reasoning effort.** `--reasoning-effort` (`EngineConfig.reasoning_effort`)
+asks the model for more or less reasoning. On the Anthropic API it is sent
+as `output_config.effort`; other providers get pydantic-ai's unified
+`thinking` setting.
+
+**Claude 5 models.** The Claude 5 models on the Anthropic API reject a
+forced tool choice and sampling settings. pydantic-ai 1.x predates them, so
+this package gives `anthropic:claude-opus-5*`, `claude-sonnet-5*` and
+`claude-haiku-5*` a request profile they accept (no forced tool choice, no
+temperature unless you pass one). 0.1.0b2 could not reach these models:
+every request failed with a 400.
+
+**The legacy protocol.** `--legacy-protocol`
+(`EngineConfig(protocol="legacy")`) restores 0.1.0b2 exactly: its system
+and user prompts word for word, its nine tools, a result tool that takes
+the bare value, no enforcement of column constraints, no paragraph
+annotations and no cache points. `evidence`, `reasoning` and `steps` are
+then empty.
+
+## Evaluation
+
+`tabula-razer eval` scores a run against a gold file:
+
+```bash
+tabula-razer run --bundle benchmarks/multihop/bundle.json --all-extracts \
+  --output-dir out/multihop --model anthropic:claude-sonnet-5-5
+tabula-razer eval --gold benchmarks/multihop/gold.json --run-dir out/multihop \
+  --input-price 2 --output-price 10 --cache-read-price 0.10 --cache-write-price 2.50
+```
+
+It reports:
+
+- **answer accuracy**, overall and per answer type (`number` within a
+  relative tolerance, `bool`, `string` after normalisation or by alias,
+  `list`, `span` for a quoted passage, `null` for "not in the document");
+- **evidence character precision and recall**: of the characters a record
+  points at, how many are gold evidence, and of the gold evidence, how much
+  it points at. Both the mean over questions (the LegalBench-RAG
+  convention) and the pooled totals are given. A record's evidence is its
+  verified `evidence` spans; a record with none (0.1.0b2, or the legacy
+  protocol) is scored on its `grounding` spans. `--evidence-source` forces
+  one or the other;
+- **abstention accuracy**: whether the run answered exactly the questions
+  the document can answer;
+- **declared-hop accuracy**, when the gold lists step answers;
+- **requests and tokens**, with a cost estimate when prices are given.
+
+A gold file lists one item per (document, column), with the answer, its
+type, and evidence as character spans of the document text
+([format](src/oc_extract/evals/gold.py)). `--run-dir` is searched
+recursively, so the directory `--all-extracts` writes is scored as a whole.
+`--report report.json` also writes the per-question results.
+
+**Benchmark adapters.** `tabula-razer convert` turns a benchmark file that
+is already on disk into a bundle plus gold (nothing is downloaded). Each
+question becomes a column of a fieldset that belongs to its own document:
+
+```bash
+# LegalBench-RAG: a data directory with benchmarks/ and corpus/
+tabula-razer convert --format legalbench-rag --input data/legalbenchrag \
+  --benchmark cuad --sample 50 --seed 0 --max-document-chars 100000 \
+  --bundle-out cuad50/bundle.json --gold-out cuad50/gold.json
+
+# DocMath-Eval: complong_testmini.json or another split
+tabula-razer convert --format docmath --input complong_testmini.json \
+  --bundle-out docmath/bundle.json --gold-out docmath/gold.json
+```
+
+- [LegalBench-RAG](https://github.com/zeroentropy-ai/legalbenchrag): the
+  gold snippets are the gold evidence, and their text is the gold answer,
+  scored as a `span`. Documents come without annotations, so the
+  paragraph fallback applies.
+- [DocMath-Eval](https://github.com/yale-nlp/DocMath-Eval): each item is
+  its own document, with one annotation per paragraph (`Table` for the
+  markdown tables); the gold evidence is the listed evidence paragraphs.
+
+**The multi-hop benchmark.** [`benchmarks/multihop`](benchmarks/multihop)
+holds three hand-written contracts (a credit agreement, a services
+agreement and an office lease) and 23 questions whose answers need a
+definition, then a schedule or cross-referenced clause, then usually a
+computation; three have no answer in the document. `bundle.json` and
+`gold.json` are built from the documents and the question list by
+`python benchmarks/multihop/build.py`; `bundle_steps.json` is the same
+bundle with each question's hops declared. The credit agreement is longer
+than the inline limit, so its questions are answered through the tools.
+
+Live results are recorded under [Live results](#live-results).
 
 ## Native OpenContracts layers
 
@@ -372,19 +597,48 @@ result.files          # [Path("out/effective-date.jsonl"), ...]
 `extract_column(DocumentContext, Column, ...)` runs a single cell when you
 need finer control.
 
+`EngineConfig` options added for multi-hop extraction, all optional:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `protocol` | `"multi_hop"` | `"legacy"` runs the 0.1.0b2 protocol. |
+| `require_evidence` | `False` | Fail a cell whose answer lacks verified evidence. |
+| `evidence_retries` | `1` | Times the model is asked to correct an unverifiable quote. |
+| `reasoning_effort` | `None` | `"minimal"` to `"max"`; `None` leaves the model's default. |
+| `prompt_cache` | `True` | Cache point after the document; conversation caching on the Anthropic API. |
+
+Scoring is available as a library too:
+
+```python
+from oc_extract.evals import GoldFile, load_records, score_run
+
+report = score_run(GoldFile.from_path("gold.json"), load_records("out"))
+report.answer_accuracy.accuracy, report.evidence.precision_macro, report.usage.requests
+```
+
 ## Agent tools
 
 | Tool | Purpose |
 |---|---|
 | `similarity_search` | Server-side vector search (when the source supports it) |
-| `search_annotations` | IDF-weighted keyword search; filter by structural / label |
+| `search_annotations` | IDF-weighted keyword search; filter by structural / label. A passage that defines a term named in the query ranks ahead of passages that only use it |
+| `find_definition` | Where a term is defined (`"Term" means ...` or `(the "Term")`), with the full defining text |
+| `resolve_reference` | The provision a cross-reference points at (`Section 2.05(b)`, `Schedule 1`, `Article VII`), with offsets |
+| `search_text` | Regular-expression (or literal) search over the raw text, with character offsets and context |
 | `get_document_outline` | Section tree of structural annotations |
 | `get_annotation` | One annotation with its ancestors and children |
+| `get_subtree_text` | A section's full text from its heading; a truncated read gives `next_offset` to continue from |
+| `read_table` | A table as rows of cells. For a PDF whose PAWLS layer is in use the rows are rebuilt from the token boxes; otherwise the text is parsed (`\|`, tab or wide-space separated) |
 | `get_related_annotations` | Annotations linked by labelled relationships (only when the document has any) |
 | `get_document_relationships` | Links to other documents, with their data (only when the document has any) |
-| `get_subtree_text` | A section's full text from its heading |
 | `list_annotation_labels` | Labels present, with counts |
 | `load_document_text` | Raw text slices |
+| `calculate` | Exact arithmetic (`+ - * / // % **`, `round`, `min`, `max`, `sum`, ...); every call is recorded in the record's `reasoning` |
+
+`find_definition`, `resolve_reference`, `search_text`, `read_table` and
+`calculate` belong to the multi-hop protocol. With `--legacy-protocol` the
+toolset is the other nine, as in 0.1.0b2 (`get_subtree_text` without
+continuation, `search_annotations` without the definition ranking).
 
 ## Development
 
@@ -397,7 +651,19 @@ The tests make no network or LLM calls:
 
 - the GraphQL client runs against a fake OpenContracts server using the
   checked-in [SDL fixture](tests/fixtures/opencontracts.graphql);
-- the agent runs on pydantic-ai's `FunctionModel` / `TestModel`.
+- the agent runs on pydantic-ai's `FunctionModel` / `TestModel`;
+- the benchmark adapters run on small fixtures in each dataset's own format
+  (`tests/fixtures/legalbench_rag`, `tests/fixtures/docmath`).
+
+`tests/test_compat.py` pins the 0.1.0b2 surface (exports, CLI flags, record
+fields, failure modes, defaults) and loads records and a bundle that
+release wrote. After editing a benchmark contract or question, rebuild the
+checked-in files with `python benchmarks/multihop/build.py`; a test fails
+if they are stale.
+
+Live runs cost money and are not part of the test suite.
+`benchmarks/run_live.py` runs every extract of a bundle against a real
+model with a spend cap (`--max-cost`), and resumes where it stopped.
 
 Set `OC_GRAPHQL_SCHEMA` to the path of an OpenContracts checkout's
 `config/graphql/schema.graphql` to run the same tests against its full
