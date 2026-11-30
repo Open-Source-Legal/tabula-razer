@@ -1,0 +1,9 @@
+Exhibit 10.2
+
+LICENSE AGREEMENT
+
+This License Agreement is made between Globex Inc. ("Licensor") and Hooli Ltd. ("Licensee").
+
+1. License Grant. Licensor hereby grants to Licensee a non-exclusive, non-transferable license to use the Software within the Territory during the Term.
+
+2. Governing Law. This Agreement is governed by the laws of England and Wales.

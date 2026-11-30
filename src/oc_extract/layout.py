@@ -41,6 +41,8 @@ from oc_extract.constants import (
     PLASMAPDF_BBOX_PADDING,
     PLASMAPDF_MAX_HORIZONTAL_MARGIN,
     PLASMAPDF_MAX_VERTICAL_MARGIN,
+    TABLE_CELL_GAP_RATIO,
+    TABLE_ROW_OVERLAP_RATIO,
 )
 
 logger = logging.getLogger(__name__)
@@ -360,6 +362,48 @@ def _coordinate(value: Any) -> float:
         return 0.0
 
 
+#: A token as table reconstruction sees it: ``(x, y, width, height, text)``.
+TokenBox: TypeAlias = "tuple[float, float, float, float, str]"
+
+
+def rows_from_boxes(tokens: Iterable[TokenBox]) -> list[list[str]]:
+    """Table rows and cells from one page's token boxes.
+
+    Tokens whose vertical centres lie within ``TABLE_ROW_OVERLAP_RATIO`` of
+    the smaller height share a row. Along a row, a horizontal gap wider
+    than ``TABLE_CELL_GAP_RATIO`` times the row's median token height
+    starts a new cell; narrower gaps are the spaces between a cell's words.
+    Rows come top to bottom and cells left to right.
+    """
+    lines: list[dict[str, Any]] = []
+    for x, y, width, height, text in sorted(tokens, key=lambda t: (t[1] + t[3] / 2, t[0])):
+        centre = y + height / 2
+        line = lines[-1] if lines else None
+        if line is not None and abs(centre - line["centre"]) <= TABLE_ROW_OVERLAP_RATIO * min(
+            height, line["height"]
+        ):
+            line["tokens"].append((x, width, height, text))
+            count = len(line["tokens"])
+            line["centre"] += (centre - line["centre"]) / count
+            line["height"] = max(line["height"], height)
+        else:
+            lines.append({"centre": centre, "height": height, "tokens": [(x, width, height, text)]})
+    rows: list[list[str]] = []
+    for line in lines:
+        row_tokens = sorted(line["tokens"])
+        heights = sorted(height for _, _, height, _ in row_tokens)
+        gap_limit = TABLE_CELL_GAP_RATIO * heights[len(heights) // 2]
+        cells: list[list[str]] = []
+        right_edge: float | None = None
+        for x, width, _, text in row_tokens:
+            if right_edge is None or x - right_edge > gap_limit:
+                cells.append([])
+            cells[-1].append(text)
+            right_edge = max(x + width, right_edge) if right_edge is not None else x + width
+        rows.append([" ".join(words) for words in cells])
+    return rows
+
+
 # ----------------------------------------------------------------------
 # The layout index
 # ----------------------------------------------------------------------
@@ -466,6 +510,40 @@ class LayoutIndex:
             "width": self._page_sizes[2 * page],
             "height": self._page_sizes[2 * page + 1],
         }
+
+    def page_at(self, offset: int) -> int:
+        """The page holding the character at ``offset`` (clamped to the layer)."""
+        if not self.token_count:
+            return 0
+        token = min(bisect.bisect_right(self._ends, offset), self.token_count - 1)
+        return max(0, bisect.bisect_right(self._page_first, token) - 1)
+
+    def rows_for_span(self, start: int, end: int) -> list[list[str]]:
+        """Table rows rebuilt from the boxes of the tokens in ``text[start:end]``.
+
+        The text layer lists a table's cells one after another; the token
+        boxes still say which cells share a row and where one cell stops
+        and the next begins (:func:`rows_from_boxes`). Pages are taken in
+        order, so a table that continues on the next page keeps its rows.
+        """
+        if start >= end:
+            return []
+        words = self._token_text or self.text
+        token = bisect.bisect_right(self._ends, start)
+        page = max(0, bisect.bisect_right(self._page_first, token) - 1)
+        by_page: dict[int, list[TokenBox]] = {}
+        while token < self.token_count and self._starts[token] < end:
+            while token >= self._page_first[page + 1]:
+                page += 1
+            if self._has_text(token):
+                x, y, width, height = self._boxes[4 * token : 4 * token + 4]
+                word = words[self._starts[token] : self._ends[token]]
+                by_page.setdefault(page, []).append((x, y, width, height, word))
+            token += 1
+        rows: list[list[str]] = []
+        for page_number in sorted(by_page):
+            rows.extend(rows_from_boxes(by_page[page_number]))
+        return rows
 
     def align(self, text: str) -> bool:
         """Whether token positions describe ``text``.

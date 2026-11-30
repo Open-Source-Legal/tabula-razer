@@ -1,0 +1,859 @@
+{
+  "model": "anthropic:claude-sonnet-5-5",
+  "date": "2026-11-30",
+  "prices_per_million_tokens": {
+    "input": 2.0,
+    "output": 10.0,
+    "cache_read": 0.1,
+    "cache_write": 2.5
+  },
+  "note": "Costs are estimates from recorded token usage at list prices. input_tokens counts every prompt token, cached or not. Every run is scored with the scorer of the final commit.",
+  "benchmarks": {
+    "multihop": {
+      "bundle": "benchmarks/multihop/bundle.json",
+      "gold": "benchmarks/multihop/gold.json",
+      "questions": 23
+    },
+    "cuad50": {
+      "source": "LegalBench-RAG benchmarks/cuad.json",
+      "convert": "tabula-razer convert --format legalbench-rag --benchmark cuad --sample 50 --seed 0 --max-document-chars 100000",
+      "questions": 50,
+      "documents": 48
+    }
+  },
+  "runs": [
+    {
+      "benchmark": "multihop",
+      "run": "baseline-literal",
+      "description": "0.1.0b2 through the CLI, unmodified. Every request is rejected by the API (forced tool choice), so every cell fails and no tokens are billed.",
+      "items": 23,
+      "statuses": {
+        "failed": 23
+      },
+      "failure_modes": {
+        "exception": 23
+      },
+      "answer_accuracy": {
+        "correct": 0,
+        "total": 23,
+        "accuracy": 0.0
+      },
+      "answer_accuracy_by_type": {
+        "number": {
+          "correct": 0,
+          "total": 15,
+          "accuracy": 0.0
+        },
+        "string": {
+          "correct": 0,
+          "total": 3,
+          "accuracy": 0.0
+        },
+        "bool": {
+          "correct": 0,
+          "total": 2,
+          "accuracy": 0.0
+        },
+        "null": {
+          "correct": 0,
+          "total": 3,
+          "accuracy": 0.0
+        }
+      },
+      "evidence": {
+        "scored_items": 20,
+        "precision_macro": 0.0,
+        "recall_macro": 0.0,
+        "precision_micro": 0.0,
+        "recall_micro": 0.0,
+        "predicted_chars": 0,
+        "gold_chars": 12702,
+        "overlap_chars": 0,
+        "sources": {
+          "none": 20
+        }
+      },
+      "abstention": {
+        "accuracy": 0.0,
+        "total": 23,
+        "correct": 0,
+        "gold_absent": 3,
+        "predicted_absent": 0,
+        "correct_abstentions": 0,
+        "wrong_abstentions": 0,
+        "missed_abstentions": 0
+      },
+      "usage": {
+        "cells": 23,
+        "requests": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "mean_requests": 0.0,
+        "mean_input_tokens": 0.0,
+        "mean_output_tokens": 0.0,
+        "estimated_cost": 0.0
+      }
+    },
+    {
+      "benchmark": "multihop",
+      "run": "baseline",
+      "description": "0.1.0b2 extraction code (commit d581d4b), driven through the library with a caller-supplied Anthropic model profile that does not force a tool choice or send a temperature. This is the before.",
+      "items": 23,
+      "statuses": {
+        "completed": 20,
+        "not_found": 3
+      },
+      "failure_modes": {},
+      "answer_accuracy": {
+        "correct": 23,
+        "total": 23,
+        "accuracy": 1.0
+      },
+      "answer_accuracy_by_type": {
+        "number": {
+          "correct": 15,
+          "total": 15,
+          "accuracy": 1.0
+        },
+        "string": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "bool": {
+          "correct": 2,
+          "total": 2,
+          "accuracy": 1.0
+        },
+        "null": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "evidence": {
+        "scored_items": 20,
+        "precision_macro": 0.0,
+        "recall_macro": 0.0,
+        "precision_micro": 0.0,
+        "recall_micro": 0.0,
+        "predicted_chars": 13,
+        "gold_chars": 12702,
+        "overlap_chars": 0,
+        "sources": {
+          "none": 19,
+          "grounding": 1
+        }
+      },
+      "abstention": {
+        "accuracy": 1.0,
+        "total": 23,
+        "correct": 23,
+        "gold_absent": 3,
+        "predicted_absent": 3,
+        "correct_abstentions": 3,
+        "wrong_abstentions": 0,
+        "missed_abstentions": 0
+      },
+      "usage": {
+        "cells": 23,
+        "requests": 42,
+        "input_tokens": 232754,
+        "output_tokens": 5728,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "mean_requests": 1.826086956521739,
+        "mean_input_tokens": 10119.739130434782,
+        "mean_output_tokens": 249.04347826086956,
+        "estimated_cost": 0.5228
+      }
+    },
+    {
+      "benchmark": "multihop",
+      "run": "after-legacy-protocol",
+      "description": "Commit 1087ad8 with protocol=legacy.",
+      "items": 23,
+      "statuses": {
+        "completed": 20,
+        "not_found": 3
+      },
+      "failure_modes": {},
+      "answer_accuracy": {
+        "correct": 23,
+        "total": 23,
+        "accuracy": 1.0
+      },
+      "answer_accuracy_by_type": {
+        "number": {
+          "correct": 15,
+          "total": 15,
+          "accuracy": 1.0
+        },
+        "string": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "bool": {
+          "correct": 2,
+          "total": 2,
+          "accuracy": 1.0
+        },
+        "null": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "evidence": {
+        "scored_items": 20,
+        "precision_macro": 0.0,
+        "recall_macro": 0.0,
+        "precision_micro": 0.0,
+        "recall_micro": 0.0,
+        "predicted_chars": 13,
+        "gold_chars": 12702,
+        "overlap_chars": 0,
+        "sources": {
+          "none": 19,
+          "grounding": 1
+        }
+      },
+      "abstention": {
+        "accuracy": 1.0,
+        "total": 23,
+        "correct": 23,
+        "gold_absent": 3,
+        "predicted_absent": 3,
+        "correct_abstentions": 3,
+        "wrong_abstentions": 0,
+        "missed_abstentions": 0
+      },
+      "usage": {
+        "cells": 23,
+        "requests": 44,
+        "input_tokens": 252033,
+        "output_tokens": 5990,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "mean_requests": 1.9130434782608696,
+        "mean_input_tokens": 10957.95652173913,
+        "mean_output_tokens": 260.4347826086956,
+        "estimated_cost": 0.564
+      }
+    },
+    {
+      "benchmark": "multihop",
+      "run": "after-run-1",
+      "description": "Default protocol, before the negative-case wording was changed.",
+      "items": 23,
+      "statuses": {
+        "completed": 20,
+        "not_found": 3
+      },
+      "failure_modes": {},
+      "answer_accuracy": {
+        "correct": 23,
+        "total": 23,
+        "accuracy": 1.0
+      },
+      "answer_accuracy_by_type": {
+        "number": {
+          "correct": 15,
+          "total": 15,
+          "accuracy": 1.0
+        },
+        "string": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "bool": {
+          "correct": 2,
+          "total": 2,
+          "accuracy": 1.0
+        },
+        "null": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "evidence": {
+        "scored_items": 20,
+        "precision_macro": 0.8426271014257602,
+        "recall_macro": 0.7924454850411288,
+        "precision_micro": 0.8535590816416985,
+        "recall_micro": 0.7580695953393166,
+        "predicted_chars": 11281,
+        "gold_chars": 12702,
+        "overlap_chars": 9629,
+        "sources": {
+          "evidence": 20
+        }
+      },
+      "abstention": {
+        "accuracy": 1.0,
+        "total": 23,
+        "correct": 23,
+        "gold_absent": 3,
+        "predicted_absent": 3,
+        "correct_abstentions": 3,
+        "wrong_abstentions": 0,
+        "missed_abstentions": 0
+      },
+      "usage": {
+        "cells": 23,
+        "requests": 63,
+        "input_tokens": 539161,
+        "output_tokens": 19024,
+        "cache_read_tokens": 409321,
+        "cache_write_tokens": 129668,
+        "mean_requests": 2.739130434782609,
+        "mean_input_tokens": 23441.782608695652,
+        "mean_output_tokens": 827.1304347826087,
+        "estimated_cost": 0.5557
+      }
+    },
+    {
+      "benchmark": "multihop",
+      "run": "after-run-2",
+      "description": "Default protocol at commit 1087ad8, before the review fixes.",
+      "items": 23,
+      "statuses": {
+        "completed": 20,
+        "not_found": 3
+      },
+      "failure_modes": {},
+      "answer_accuracy": {
+        "correct": 23,
+        "total": 23,
+        "accuracy": 1.0
+      },
+      "answer_accuracy_by_type": {
+        "number": {
+          "correct": 15,
+          "total": 15,
+          "accuracy": 1.0
+        },
+        "string": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "bool": {
+          "correct": 2,
+          "total": 2,
+          "accuracy": 1.0
+        },
+        "null": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "evidence": {
+        "scored_items": 20,
+        "precision_macro": 0.8396048846040376,
+        "recall_macro": 0.7848293678269079,
+        "precision_micro": 0.8534513590844063,
+        "recall_micro": 0.7514564635490474,
+        "predicted_chars": 11184,
+        "gold_chars": 12702,
+        "overlap_chars": 9545,
+        "sources": {
+          "evidence": 20
+        }
+      },
+      "abstention": {
+        "accuracy": 1.0,
+        "total": 23,
+        "correct": 23,
+        "gold_absent": 3,
+        "predicted_absent": 3,
+        "correct_abstentions": 3,
+        "wrong_abstentions": 0,
+        "missed_abstentions": 0
+      },
+      "usage": {
+        "cells": 23,
+        "requests": 63,
+        "input_tokens": 517239,
+        "output_tokens": 19660,
+        "cache_read_tokens": 392343,
+        "cache_write_tokens": 124724,
+        "mean_requests": 2.739130434782609,
+        "mean_input_tokens": 22488.652173913044,
+        "mean_output_tokens": 854.7826086956521,
+        "estimated_cost": 0.548
+      }
+    },
+    {
+      "benchmark": "multihop",
+      "run": "after",
+      "description": "Default protocol at commit 46cd507. This is the after.",
+      "items": 23,
+      "statuses": {
+        "completed": 20,
+        "not_found": 3
+      },
+      "failure_modes": {},
+      "answer_accuracy": {
+        "correct": 23,
+        "total": 23,
+        "accuracy": 1.0
+      },
+      "answer_accuracy_by_type": {
+        "number": {
+          "correct": 15,
+          "total": 15,
+          "accuracy": 1.0
+        },
+        "string": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "bool": {
+          "correct": 2,
+          "total": 2,
+          "accuracy": 1.0
+        },
+        "null": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "evidence": {
+        "scored_items": 20,
+        "precision_macro": 0.8252327552766274,
+        "recall_macro": 0.8289116286176388,
+        "precision_micro": 0.824367595260967,
+        "recall_micro": 0.8107384663832468,
+        "predicted_chars": 12492,
+        "gold_chars": 12702,
+        "overlap_chars": 10298,
+        "sources": {
+          "evidence": 20
+        }
+      },
+      "abstention": {
+        "accuracy": 1.0,
+        "total": 23,
+        "correct": 23,
+        "gold_absent": 3,
+        "predicted_absent": 3,
+        "correct_abstentions": 3,
+        "wrong_abstentions": 0,
+        "missed_abstentions": 0
+      },
+      "usage": {
+        "cells": 23,
+        "requests": 61,
+        "input_tokens": 505381,
+        "output_tokens": 20151,
+        "cache_read_tokens": 380826,
+        "cache_write_tokens": 124387,
+        "mean_requests": 2.652173913043478,
+        "mean_input_tokens": 21973.08695652174,
+        "mean_output_tokens": 876.1304347826087,
+        "estimated_cost": 0.5509
+      }
+    },
+    {
+      "benchmark": "multihop",
+      "run": "after-declared-steps-run-2",
+      "description": "bundle_steps.json at commit 1087ad8.",
+      "items": 23,
+      "statuses": {
+        "completed": 20,
+        "not_found": 3
+      },
+      "failure_modes": {},
+      "answer_accuracy": {
+        "correct": 23,
+        "total": 23,
+        "accuracy": 1.0
+      },
+      "answer_accuracy_by_type": {
+        "number": {
+          "correct": 15,
+          "total": 15,
+          "accuracy": 1.0
+        },
+        "string": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "bool": {
+          "correct": 2,
+          "total": 2,
+          "accuracy": 1.0
+        },
+        "null": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "evidence": {
+        "scored_items": 20,
+        "precision_macro": 0.810762386094213,
+        "recall_macro": 0.774176502097459,
+        "precision_micro": 0.8340178571428571,
+        "recall_micro": 0.735396000629822,
+        "predicted_chars": 11200,
+        "gold_chars": 12702,
+        "overlap_chars": 9341,
+        "sources": {
+          "evidence": 20
+        }
+      },
+      "abstention": {
+        "accuracy": 1.0,
+        "total": 23,
+        "correct": 23,
+        "gold_absent": 3,
+        "predicted_absent": 3,
+        "correct_abstentions": 3,
+        "wrong_abstentions": 0,
+        "missed_abstentions": 0
+      },
+      "steps": {
+        "correct": 37,
+        "total": 37,
+        "accuracy": 1.0
+      },
+      "usage": {
+        "cells": 23,
+        "requests": 58,
+        "input_tokens": 519490,
+        "output_tokens": 20562,
+        "cache_read_tokens": 321148,
+        "cache_write_tokens": 198180,
+        "mean_requests": 2.5217391304347827,
+        "mean_input_tokens": 22586.521739130436,
+        "mean_output_tokens": 894.0,
+        "estimated_cost": 0.7335
+      }
+    },
+    {
+      "benchmark": "multihop",
+      "run": "after-declared-steps",
+      "description": "bundle_steps.json (each question's hops declared) at commit 46cd507.",
+      "items": 23,
+      "statuses": {
+        "completed": 20,
+        "not_found": 3
+      },
+      "failure_modes": {},
+      "answer_accuracy": {
+        "correct": 23,
+        "total": 23,
+        "accuracy": 1.0
+      },
+      "answer_accuracy_by_type": {
+        "number": {
+          "correct": 15,
+          "total": 15,
+          "accuracy": 1.0
+        },
+        "string": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "bool": {
+          "correct": 2,
+          "total": 2,
+          "accuracy": 1.0
+        },
+        "null": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "evidence": {
+        "scored_items": 20,
+        "precision_macro": 0.8065651562984977,
+        "recall_macro": 0.7865734662813146,
+        "precision_micro": 0.8090916729686581,
+        "recall_micro": 0.7580695953393166,
+        "predicted_chars": 11901,
+        "gold_chars": 12702,
+        "overlap_chars": 9629,
+        "sources": {
+          "evidence": 20
+        }
+      },
+      "abstention": {
+        "accuracy": 1.0,
+        "total": 23,
+        "correct": 23,
+        "gold_absent": 3,
+        "predicted_absent": 3,
+        "correct_abstentions": 3,
+        "wrong_abstentions": 0,
+        "missed_abstentions": 0
+      },
+      "steps": {
+        "correct": 37,
+        "total": 37,
+        "accuracy": 1.0
+      },
+      "usage": {
+        "cells": 23,
+        "requests": 61,
+        "input_tokens": 541325,
+        "output_tokens": 21138,
+        "cache_read_tokens": 342936,
+        "cache_write_tokens": 198221,
+        "mean_requests": 2.652173913043478,
+        "mean_input_tokens": 23535.869565217392,
+        "mean_output_tokens": 919.0434782608696,
+        "estimated_cost": 0.7416
+      }
+    },
+    {
+      "benchmark": "cuad50",
+      "run": "baseline",
+      "description": "0.1.0b2 extraction code, as for the multi-hop baseline. This is the before.",
+      "items": 50,
+      "statuses": {
+        "completed": 48,
+        "not_found": 2
+      },
+      "failure_modes": {},
+      "answer_accuracy": {
+        "correct": 43,
+        "total": 50,
+        "accuracy": 0.86
+      },
+      "answer_accuracy_by_type": {
+        "span": {
+          "correct": 43,
+          "total": 50,
+          "accuracy": 0.86
+        }
+      },
+      "evidence": {
+        "scored_items": 50,
+        "precision_macro": 0.4835950645401802,
+        "recall_macro": 0.6902467928610136,
+        "precision_micro": 0.4417831303644452,
+        "recall_micro": 0.45587757941108276,
+        "predicted_chars": 22253,
+        "gold_chars": 21565,
+        "overlap_chars": 9831,
+        "sources": {
+          "grounding": 41,
+          "none": 9
+        }
+      },
+      "abstention": {
+        "accuracy": 0.96,
+        "total": 50,
+        "correct": 48,
+        "gold_absent": 0,
+        "predicted_absent": 2,
+        "correct_abstentions": 0,
+        "wrong_abstentions": 2,
+        "missed_abstentions": 0
+      },
+      "usage": {
+        "cells": 50,
+        "requests": 217,
+        "input_tokens": 1656803,
+        "output_tokens": 38522,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "mean_requests": 4.34,
+        "mean_input_tokens": 33136.06,
+        "mean_output_tokens": 770.44,
+        "estimated_cost": 3.6988
+      }
+    },
+    {
+      "benchmark": "cuad50",
+      "run": "after-run-1",
+      "description": "Default protocol, before the negative-case wording was changed.",
+      "items": 50,
+      "statuses": {
+        "completed": 46,
+        "not_found": 4
+      },
+      "failure_modes": {},
+      "answer_accuracy": {
+        "correct": 43,
+        "total": 50,
+        "accuracy": 0.86
+      },
+      "answer_accuracy_by_type": {
+        "span": {
+          "correct": 43,
+          "total": 50,
+          "accuracy": 0.86
+        }
+      },
+      "evidence": {
+        "scored_items": 50,
+        "precision_macro": 0.6931982617180168,
+        "recall_macro": 0.7203876334228299,
+        "precision_micro": 0.676887458354509,
+        "recall_micro": 0.5558543936934848,
+        "predicted_chars": 17709,
+        "gold_chars": 21565,
+        "overlap_chars": 11987,
+        "sources": {
+          "evidence": 46,
+          "none": 4
+        }
+      },
+      "abstention": {
+        "accuracy": 0.92,
+        "total": 50,
+        "correct": 46,
+        "gold_absent": 0,
+        "predicted_absent": 4,
+        "correct_abstentions": 0,
+        "wrong_abstentions": 4,
+        "missed_abstentions": 0
+      },
+      "usage": {
+        "cells": 50,
+        "requests": 129,
+        "input_tokens": 1144882,
+        "output_tokens": 37178,
+        "cache_read_tokens": 618377,
+        "cache_write_tokens": 526147,
+        "mean_requests": 2.58,
+        "mean_input_tokens": 22897.64,
+        "mean_output_tokens": 743.56,
+        "estimated_cost": 1.7497
+      }
+    },
+    {
+      "benchmark": "cuad50",
+      "run": "after-run-2",
+      "description": "Default protocol at commit 1087ad8, before the review fixes.",
+      "items": 50,
+      "statuses": {
+        "completed": 47,
+        "not_found": 3
+      },
+      "failure_modes": {},
+      "answer_accuracy": {
+        "correct": 44,
+        "total": 50,
+        "accuracy": 0.88
+      },
+      "answer_accuracy_by_type": {
+        "span": {
+          "correct": 44,
+          "total": 50,
+          "accuracy": 0.88
+        }
+      },
+      "evidence": {
+        "scored_items": 50,
+        "precision_macro": 0.7358169815010389,
+        "recall_macro": 0.7468333275614879,
+        "precision_micro": 0.7306304274275404,
+        "recall_micro": 0.6008346858335265,
+        "predicted_chars": 17734,
+        "gold_chars": 21565,
+        "overlap_chars": 12957,
+        "sources": {
+          "evidence": 47,
+          "none": 3
+        }
+      },
+      "abstention": {
+        "accuracy": 0.94,
+        "total": 50,
+        "correct": 47,
+        "gold_absent": 0,
+        "predicted_absent": 3,
+        "correct_abstentions": 0,
+        "wrong_abstentions": 3,
+        "missed_abstentions": 0
+      },
+      "usage": {
+        "cells": 50,
+        "requests": 131,
+        "input_tokens": 1179898,
+        "output_tokens": 39413,
+        "cache_read_tokens": 650283,
+        "cache_write_tokens": 529253,
+        "mean_requests": 2.62,
+        "mean_input_tokens": 23597.96,
+        "mean_output_tokens": 788.26,
+        "estimated_cost": 1.783
+      }
+    },
+    {
+      "benchmark": "cuad50",
+      "run": "after",
+      "description": "Default protocol at commit 46cd507. This is the after.",
+      "items": 50,
+      "statuses": {
+        "completed": 47,
+        "not_found": 3
+      },
+      "failure_modes": {},
+      "answer_accuracy": {
+        "correct": 45,
+        "total": 50,
+        "accuracy": 0.9
+      },
+      "answer_accuracy_by_type": {
+        "span": {
+          "correct": 45,
+          "total": 50,
+          "accuracy": 0.9
+        }
+      },
+      "evidence": {
+        "scored_items": 50,
+        "precision_macro": 0.7281570870913951,
+        "recall_macro": 0.7300377306172465,
+        "precision_micro": 0.7442846057422551,
+        "recall_micro": 0.578205425457918,
+        "predicted_chars": 16753,
+        "gold_chars": 21565,
+        "overlap_chars": 12469,
+        "sources": {
+          "evidence": 46,
+          "none": 4
+        }
+      },
+      "abstention": {
+        "accuracy": 0.94,
+        "total": 50,
+        "correct": 47,
+        "gold_absent": 0,
+        "predicted_absent": 3,
+        "correct_abstentions": 0,
+        "wrong_abstentions": 3,
+        "missed_abstentions": 0
+      },
+      "usage": {
+        "cells": 50,
+        "requests": 137,
+        "input_tokens": 1228745,
+        "output_tokens": 37721,
+        "cache_read_tokens": 697259,
+        "cache_write_tokens": 531112,
+        "mean_requests": 2.74,
+        "mean_input_tokens": 24574.9,
+        "mean_output_tokens": 754.42,
+        "estimated_cost": 1.7755
+      }
+    }
+  ]
+}

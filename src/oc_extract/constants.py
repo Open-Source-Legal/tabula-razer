@@ -65,6 +65,77 @@ FAILURE_MODE_INVALID_COLUMN = "invalid_column"
 FAILURE_MODE_DOCUMENT_LOAD = "document_load_failed"
 #: An explicit null found nothing in excerpts, so absence is unverified.
 FAILURE_MODE_INSUFFICIENT_TEXT = "insufficient_document_text"
+#: ``require_evidence`` is set and the answer's evidence could not be
+#: verified against the document. Never recorded otherwise.
+FAILURE_MODE_EVIDENCE_UNVERIFIED = "evidence_unverified"
+
+# ---------------------------------------------------------------------------
+# Extraction protocol
+# ---------------------------------------------------------------------------
+
+#: Resolve defined terms and cross-references before committing, and report
+#: evidence and reasoning with the answer. The default.
+PROTOCOL_MULTI_HOP = "multi_hop"
+#: The protocol, toolset, prompt layout and result schema of 0.1.0b2.
+PROTOCOL_LEGACY = "legacy"
+PROTOCOLS: tuple[str, ...] = (PROTOCOL_MULTI_HOP, PROTOCOL_LEGACY)
+
+#: Times the agent is asked to fix evidence that could not be verified
+#: before the answer is accepted with that evidence marked unverified.
+DEFAULT_EVIDENCE_RETRIES = 1
+#: A quote located only by the fuzzy tier counts as verified at or above
+#: this similarity; below it the wording is not the document's.
+EVIDENCE_FUZZY_THRESHOLD = 0.9
+#: Quotes per answer that may fall through to the fuzzy tier, which scans the
+#: document for up to ``FUZZY_PER_QUERY_TIMEOUT_SECONDS`` each. Further
+#: quotes are checked exactly and whitespace/case-normalised only.
+MAX_EVIDENCE_FUZZY_LOOKUPS = 8
+#: Seconds one answer's quotes may take to check. Past it, the remaining
+#: quotes are checked exactly and normalised only.
+EVIDENCE_VERIFY_BUDGET_SECONDS = 10.0
+#: Annotation segments searched fuzzily for one quote before the whole text.
+MAX_EVIDENCE_FUZZY_SEGMENTS = 3
+#: Unverifiable quotes echoed back to the agent in one retry message.
+MAX_EVIDENCE_RETRY_QUOTES = 5
+#: Characters of a quote echoed back to the agent.
+EVIDENCE_RETRY_QUOTE_CHARS = 200
+#: What a piece of evidence does for the answer. Free text is accepted; these
+#: are the roles the prompt names.
+EVIDENCE_ROLES: tuple[str, ...] = (
+    "value",
+    "definition",
+    "reference",
+    "schedule",
+    "condition",
+    "other",
+)
+DEFAULT_EVIDENCE_ROLE = "value"
+#: Kinds of reasoning step the prompt names.
+REASONING_KINDS: tuple[str, ...] = (
+    "lookup",
+    "definition",
+    "reference",
+    "computation",
+    "inference",
+)
+DEFAULT_REASONING_KIND = "lookup"
+REASONING_KIND_COMPUTATION = "computation"
+#: Reasoning/thinking effort levels accepted by ``EngineConfig``.
+REASONING_EFFORTS: tuple[str, ...] = ("minimal", "low", "medium", "high", "xhigh", "max")
+#: Anthropic model-name prefixes whose request rules the installed
+#: pydantic-ai profile table predates: no forced tool choice, no sampling
+#: settings, adaptive thinking steered by ``effort``.
+ANTHROPIC_ADAPTIVE_ONLY_PREFIXES: tuple[str, ...] = (
+    "claude-opus-5",
+    "claude-sonnet-5",
+    "claude-haiku-5",
+)
+#: Of those, the ones that accept the ``xhigh`` effort level.
+ANTHROPIC_XHIGH_EFFORT_PREFIXES: tuple[str, ...] = (
+    "claude-opus-5",
+    "claude-sonnet-5",
+    "claude-haiku-5",
+)
 
 # ---------------------------------------------------------------------------
 # Prompt assembly
@@ -153,6 +224,77 @@ SECTION_PATH_SNIPPET_CHARS = 80
 #: Separator between annotation texts when the source has no text extract
 #: and the index reconstructs the document from structural annotations.
 SYNTHETIC_TEXT_SEPARATOR = "\n\n"
+
+# ---------------------------------------------------------------------------
+# Multi-hop tools
+# ---------------------------------------------------------------------------
+
+#: Bonus for an annotation that holds the definition of a term in the query.
+SEARCH_DEFINITION_BONUS = 1.5
+#: Longest defined term recognised (characters between the quotation marks).
+MAX_DEFINED_TERM_CHARS = 80
+#: Characters of a definition returned by ``find_definition``.
+MAX_DEFINITION_CHARS = 1_500
+#: Definitions returned for one term.
+MAX_DEFINITION_HITS = 5
+#: Targets returned for one cross-reference.
+MAX_REFERENCE_HITS = 3
+#: Characters of a cross-reference target returned in one call.
+MAX_REFERENCE_TEXT_CHARS = 6_000
+#: Longest line still read as a heading when resolving a cross-reference.
+MAX_HEADING_LINE_CHARS = 160
+#: Ceilings of ``search_text``.
+MAX_REGEX_PATTERN_CHARS = 300
+DEFAULT_TEXT_SEARCH_LIMIT = 10
+MAX_TEXT_SEARCH_LIMIT = 50
+#: Characters of context shown on each side of a ``search_text`` match.
+TEXT_SEARCH_CONTEXT_CHARS = 150
+#: Characters of a match itself shown by ``search_text``.
+MAX_TEXT_SEARCH_MATCH_CHARS = 300
+#: Seconds one ``search_text`` call may spend matching. The pattern comes
+#: from the model, which reads untrusted text, so its cost is not trusted.
+TEXT_SEARCH_TIMEOUT_SECONDS = 2.0
+#: Matches one ``search_text`` call examines before it stops and gives a
+#: place to resume, however many of them fall outside the column's scope.
+MAX_TEXT_SEARCH_SCANNED = 2_000
+#: Ceilings of ``read_table``.
+MAX_TABLE_ROWS = 200
+MAX_TABLE_CHARS = 12_000
+#: Tokens whose vertical centres differ by less than this share of the
+#: taller token's height sit on one table row.
+TABLE_ROW_OVERLAP_RATIO = 0.6
+#: A horizontal gap wider than this multiple of the row's median token
+#: height starts a new table cell.
+TABLE_CELL_GAP_RATIO = 1.0
+#: Labels (lowercase substrings) of annotations that are tables.
+TABLE_LABEL_HINTS: tuple[str, ...] = ("table",)
+#: Ceilings of ``calculate``.
+MAX_EXPRESSION_CHARS = 500
+MAX_EXPRESSION_NODES = 200
+MAX_CALCULATION_EXPONENT = 1_000
+#: Largest magnitude a calculation may reach, also in an intermediate step.
+MAX_CALCULATION_MAGNITUDE = 1e30
+#: Largest number of decimal places ``round`` accepts, either side of zero.
+MAX_ROUND_DIGITS = 12
+#: Decimal places a calculation result is rounded to (float noise only).
+CALCULATION_PRECISION = 10
+#: Relative difference within which a claimed result equals a computed one.
+CALCULATION_TOLERANCE = 1e-6
+
+# ---------------------------------------------------------------------------
+# Paragraph-chunk fallback (documents without annotations)
+# ---------------------------------------------------------------------------
+
+#: Id prefix of the paragraph annotations the index makes for a document
+#: that has text but no annotations. They are not server annotations, so
+#: they never appear in a record's ``sources``.
+CHUNK_ID_PREFIX = "tr-chunk-"
+#: A paragraph longer than this is split at sentence ends.
+MAX_CHUNK_CHARS = 1_800
+#: Paragraphs shorter than this join the next one.
+MIN_CHUNK_CHARS = 200
+CHUNK_LABEL = "Paragraph"
+CHUNK_HEADING_LABEL = "Section Header"
 
 # ---------------------------------------------------------------------------
 # API client

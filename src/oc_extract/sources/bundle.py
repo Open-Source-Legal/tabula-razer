@@ -26,6 +26,13 @@ and annotation hierarchies an OpenContracts API would serve, in one file::
                                   "data": {...}}]
     }
 
+A column may also declare ordered hops, answered on the way to its value::
+
+    {"id": "c1", "name": "Rent", "query": "What is the Base Rent in year 3?",
+     "output_type": "float",
+     "steps": [{"question": "What is the Annual Rate for year 3?", "type": "float"},
+               {"question": "What is the Rentable Area?", "type": "float"}]}
+
 Column, annotation and relationship keys are the snake_case fields of
 :class:`~oc_extract.models.Column` / :class:`~oc_extract.models.Annotation` /
 :class:`~oc_extract.models.Relationship`; unknown keys are rejected.
@@ -207,6 +214,9 @@ class BundleSource(DocumentSource):
                 self._public(self._require_document(i)) for i in extract.document_ids
             ),
         )
+
+    async def list_extract_ids(self) -> list[str]:
+        return list(self._extracts)
 
     async def list_documents(self, selection: DocumentSelection) -> list[Document]:
         if selection.document_ids:

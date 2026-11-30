@@ -71,7 +71,8 @@ async def test_completed_record_carries_value_citations_and_grounding(nda_index)
 
     prompt, info = llm.calls[0]
     assert prompt.startswith(GOVERNING_LAW.query)
-    assert '<user_content label="document text">' in prompt  # short doc inlined
+    # The short document is inlined ahead of the question, in its own message.
+    assert '<user_content label="document text">' not in prompt
     assert info.model_settings["temperature"] == EXTRACT_DEFAULT_TEMPERATURE
     assert {t.name for t in info.function_tools} >= {
         "search_annotations",

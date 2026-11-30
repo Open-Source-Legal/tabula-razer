@@ -28,6 +28,7 @@ from oc_extract.constants import (
     FAILURE_MODE_EXCEPTION,
     JSONL_SUFFIX,
     MANIFEST_FILENAME,
+    PROTOCOL_LEGACY,
     RECORD_SCHEMA_VERSION,
     TOOL_NAME,
 )
@@ -37,7 +38,12 @@ from oc_extract.engine import (
     extract_column,
     failed_record,
 )
-from oc_extract.llm import model_label, resolve_model
+from oc_extract.llm import (
+    is_anthropic_api_model,
+    model_label,
+    prepare_model,
+    resolve_model,
+)
 from oc_extract.models import Column, Document, ExtractionRecord, Fieldset, SkipReason
 from oc_extract.sources.base import DocumentSelection, DocumentSource
 from oc_extract.writer import JsonlWriters, atomic_text_writer
@@ -95,13 +101,59 @@ def plan_columns(
     return runnable, skipped
 
 
+def shares_cached_document(context: DocumentContext, config: EngineConfig) -> bool:
+    """Whether this document's cells can reuse one cached copy of its text.
+
+    True under the multi-hop protocol, with prompt caching on, for a model
+    on the Anthropic API, when the text is short enough to ride along in
+    the prompt: the cells then share the prompt up to the cache point after
+    the document.
+    """
+    index = context.index
+    return (
+        config.protocol != PROTOCOL_LEGACY
+        and config.prompt_cache
+        and is_anthropic_api_model(config.model)
+        and not index.text_is_synthetic
+        and 0 < len(index.text) <= config.full_text_char_limit
+    )
+
+
+def cache_groups(columns: Sequence[Column]) -> list[list[Column]]:
+    """Columns grouped by what their requests have in common before the question.
+
+    The cached prefix covers the tool definitions, and the result tool's
+    schema follows the column's type and declared steps. Columns of one
+    group therefore share a prefix; columns of different groups do not.
+    """
+    groups: dict[tuple[Any, ...], list[Column]] = {}
+    for column in columns:
+        key = (column.output_type.strip(), column.extract_is_list, column.steps)
+        groups.setdefault(key, []).append(column)
+    return list(groups.values())
+
+
 def _prepare_model(config: EngineConfig) -> EngineConfig:
     """Build the model once, so a bad spec or missing key fails before work."""
     try:
-        model = infer_model(resolve_model(config.model))
+        model = prepare_model(infer_model(resolve_model(config.model)))
     except Exception as exc:  # noqa: BLE001 - provider SDKs raise assorted types
         raise ConfigurationError(f"Cannot use model {config.model!r}: {exc}") from exc
     return replace(config, model=model)
+
+
+def _fieldset_fingerprint(fieldset: Fieldset) -> str:
+    """Digest of a fieldset's definition, for the resume check.
+
+    A fieldset without declared steps hashes exactly as it did before
+    columns could have them, so output directories written by 0.1.0b2 stay
+    resumable.
+    """
+    if any(column.steps for column in fieldset.columns):
+        payload = fieldset.model_dump_json()
+    else:
+        payload = fieldset.model_dump_json(exclude={"columns": {"__all__": {"steps"}}})
+    return sha256(payload.encode()).hexdigest()
 
 
 def _check_resume_target(path: Path, identity: dict[str, Any]) -> None:
@@ -202,7 +254,7 @@ async def run_extraction(
     identity = {
         "source": source.checkpoint_identity(),
         "fieldset": fieldset.id,
-        "fieldset_definition": sha256(fieldset.model_dump_json().encode()).hexdigest(),
+        "fieldset_definition": _fieldset_fingerprint(fieldset),
         "extract": resolved_extract_id,
         "corpus": corpus_id,
         "documents": sorted(documents_by_id),
@@ -232,6 +284,11 @@ async def run_extraction(
             "ground_results": config.ground_results,
             "layout": config.layout,
             "hierarchy_labels": list(config.hierarchy_labels),
+            "protocol": config.protocol,
+            "require_evidence": config.require_evidence,
+            "evidence_retries": config.evidence_retries,
+            "reasoning_effort": config.reasoning_effort,
+            "prompt_cache": config.prompt_cache,
         },
         "started_at": started_at.isoformat(),
         "finished_at": None,
@@ -280,6 +337,7 @@ async def run_extraction(
                     semantic_search=config.semantic_search,
                     layout=config.layout,
                     hierarchy_labels=config.hierarchy_labels,
+                    paragraph_fallback=config.protocol != PROTOCOL_LEGACY,
                 )
             except Exception as exc:  # noqa: BLE001 - recorded per cell
                 logger.error("Could not load document %s: %s", document.id, exc)
@@ -295,7 +353,18 @@ async def run_extraction(
                         )
                     )
                 return
-            await _run_tasks(run_cell(context, column) for column in pending)
+            if not shares_cached_document(context, config):
+                await _run_tasks(run_cell(context, column) for column in pending)
+                return
+
+            async def run_group(columns: list[Column]) -> None:
+                # The first cell writes the document to the provider's
+                # prompt cache; the rest then read it at the cached price
+                # instead of each writing its own copy.
+                await run_cell(context, columns[0])
+                await _run_tasks(run_cell(context, column) for column in columns[1:])
+
+            await _run_tasks(run_group(group) for group in cache_groups(pending))
 
     try:
         _write_manifest(manifest_path, manifest)

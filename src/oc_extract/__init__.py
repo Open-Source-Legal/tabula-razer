@@ -24,7 +24,7 @@ compatible API and get one JSONL file per column::
     asyncio.run(main())
 """
 
-__version__ = "0.1.0b2"
+__version__ = "0.1.0b3"
 
 from oc_extract.engine import (  # noqa: E402
     DocumentContext,

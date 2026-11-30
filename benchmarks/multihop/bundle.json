@@ -1,0 +1,2552 @@
+{
+  "fieldsets": [
+    {
+      "id": "fs-credit",
+      "name": "Credit agreement multi-hop questions",
+      "columns": [
+        {
+          "id": "credit-applicable-rate",
+          "name": "Applicable Rate for Term SOFR Loans",
+          "query": "What Applicable Rate, in percent per annum, applies to Term SOFR Loans on the basis of the Compliance Certificate for the fiscal quarter ended September 30, 2024? Answer with the number only. For example, answer 1.5 for 1.5%.",
+          "output_type": "float"
+        },
+        {
+          "id": "credit-commitment-fee",
+          "name": "Commitment Fee for Q3 2024",
+          "query": "What is the amount, in dollars, of the commitment fee payable under Section 2.09(a) for the fiscal quarter ended September 30, 2024? Answer with the number only.",
+          "output_type": "float"
+        },
+        {
+          "id": "credit-dayton-prepayment",
+          "name": "Mandatory prepayment from the Dayton Terminal Disposition",
+          "query": "What principal amount of Loans, in dollars, must the Borrower prepay under Section 2.05(b) as a result of the Dayton Terminal Disposition? Answer with the number only.",
+          "output_type": "float"
+        },
+        {
+          "id": "credit-maturity-date",
+          "name": "Maturity Date",
+          "query": "On what calendar date does the Maturity Date fall? Answer with the date written as Month D, YYYY.",
+          "output_type": "str"
+        },
+        {
+          "id": "credit-coverage-minimum-2025",
+          "name": "Minimum interest coverage for Q4 2025",
+          "query": "What is the minimum Consolidated Interest Coverage Ratio that the Borrower must maintain as of the end of the fiscal quarter ending December 31, 2025? Answer with the first number of the ratio only (for example 2.5 for 2.50 to 1.00).",
+          "output_type": "float"
+        },
+        {
+          "id": "credit-coverage-compliance",
+          "name": "Interest coverage compliance at September 30, 2024",
+          "query": "Was the Borrower in compliance with the Consolidated Interest Coverage Ratio covenant in Section 7.11(b) as of September 30, 2024, on the figures in the Compliance Certificate for that fiscal quarter?",
+          "output_type": "bool"
+        },
+        {
+          "id": "credit-floor-rate",
+          "name": "All-in Term SOFR rate with the Floor",
+          "query": "If Term SOFR for an Interest Period were 0.50% per annum, what interest rate, in percent per annum, would a Term SOFR Loan bear for that Interest Period while the Pricing Level shown by the Compliance Certificate for the fiscal quarter ended September 30, 2024 is in effect? Answer with the number only.",
+          "output_type": "float"
+        },
+        {
+          "id": "credit-swing-line-sublimit",
+          "name": "Swing Line Sublimit",
+          "query": "What is the amount, in dollars, of the Swing Line Sublimit? Answer with the number only.",
+          "output_type": "float"
+        }
+      ]
+    },
+    {
+      "id": "fs-msa",
+      "name": "Services agreement multi-hop questions",
+      "columns": [
+        {
+          "id": "msa-credit-march",
+          "name": "Service Credit for March 2024",
+          "query": "What Service Credit, in dollars, is Customer entitled to for March 2024? Answer with the number only.",
+          "output_type": "float"
+        },
+        {
+          "id": "msa-credit-february",
+          "name": "Service Credit for February 2024",
+          "query": "What Service Credit, in dollars, is Customer entitled to for February 2024? Answer with the number only.",
+          "output_type": "float"
+        },
+        {
+          "id": "msa-liability-cap",
+          "name": "Liability Cap for a February 2024 claim",
+          "query": "What is the Liability Cap, in dollars, for a claim that arose in February 2024? Answer with the number only.",
+          "output_type": "float"
+        },
+        {
+          "id": "msa-fees-year-two",
+          "name": "Monthly Fees in the second Contract Year",
+          "query": "What are the Monthly Fees, in dollars, during the second Contract Year? Answer with the number only.",
+          "output_type": "float"
+        },
+        {
+          "id": "msa-early-termination-fee",
+          "name": "Early Termination Fee at December 31, 2024",
+          "query": "If Customer terminates for convenience with the termination taking effect on December 31, 2024, what Early Termination Fee, in dollars, is payable? Answer with the number only.",
+          "output_type": "float"
+        },
+        {
+          "id": "msa-initial-term-end",
+          "name": "Last day of the Initial Term",
+          "query": "What is the last day of the Initial Term? Answer with the date written as Month D, YYYY.",
+          "output_type": "str"
+        },
+        {
+          "id": "msa-professional-services-rate",
+          "name": "Hourly rate for professional services",
+          "query": "What hourly rate, in dollars, does the Agreement fix for professional services outside the scope of the Order Form? Answer with the number only.",
+          "output_type": "float"
+        }
+      ]
+    },
+    {
+      "id": "fs-lease",
+      "name": "Office lease multi-hop questions",
+      "columns": [
+        {
+          "id": "lease-base-rent-year-three",
+          "name": "Base Rent for the third Lease Year",
+          "query": "What is the Base Rent, in dollars, for the third Lease Year? Answer with the number only.",
+          "output_type": "float"
+        },
+        {
+          "id": "lease-opex-2024",
+          "name": "Tenant's Operating Expense payment for 2024",
+          "query": "What amount, in dollars, must Tenant pay under Section 5.1 for calendar year 2024? Answer with the number only.",
+          "output_type": "float"
+        },
+        {
+          "id": "lease-opex-2025",
+          "name": "Tenant's Operating Expense payment for 2025",
+          "query": "What amount, in dollars, must Tenant pay under Article 5 for calendar year 2025, after applying any limitation in that Article? Answer with the number only.",
+          "output_type": "float"
+        },
+        {
+          "id": "lease-security-deposit",
+          "name": "Security Deposit",
+          "query": "What is the amount, in dollars, of the Security Deposit? Answer with the number only.",
+          "output_type": "float"
+        },
+        {
+          "id": "lease-holdover-rent",
+          "name": "Monthly Holdover Rent",
+          "query": "What Holdover Rent, in dollars, is payable for each month of a holdover after the Term expires? Answer with the number only.",
+          "output_type": "float"
+        },
+        {
+          "id": "lease-permitted-transfer",
+          "name": "Assignment to a commonly controlled entity",
+          "query": "May Tenant assign the Lease, without Landlord's consent, to an entity under common control with Tenant whose net worth is at least equal to Tenant's net worth on the date of the Lease?",
+          "output_type": "bool"
+        },
+        {
+          "id": "lease-term-expiry",
+          "name": "Last day of the Term",
+          "query": "What is the last day of the Term? Answer with the date written as Month D, YYYY.",
+          "output_type": "str"
+        },
+        {
+          "id": "lease-parking-charge",
+          "name": "Monthly parking charge",
+          "query": "What monthly charge, in dollars per parking space, does the Lease fix for Tenant's parking? Answer with the number only.",
+          "output_type": "float"
+        }
+      ]
+    }
+  ],
+  "extracts": [
+    {
+      "id": "ex-credit",
+      "name": "Credit agreement multi-hop questions",
+      "fieldset_id": "fs-credit",
+      "corpus_id": "corpus-multihop",
+      "document_ids": [
+        "doc-credit-agreement"
+      ]
+    },
+    {
+      "id": "ex-msa",
+      "name": "Services agreement multi-hop questions",
+      "fieldset_id": "fs-msa",
+      "corpus_id": "corpus-multihop",
+      "document_ids": [
+        "doc-services-agreement"
+      ]
+    },
+    {
+      "id": "ex-lease",
+      "name": "Office lease multi-hop questions",
+      "fieldset_id": "fs-lease",
+      "corpus_id": "corpus-multihop",
+      "document_ids": [
+        "doc-office-lease"
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "doc-credit-agreement",
+      "title": "Halcyon Freight Systems Credit Agreement",
+      "file_type": "text/plain",
+      "corpus_ids": [
+        "corpus-multihop"
+      ],
+      "text": "CREDIT AGREEMENT\n\nThis CREDIT AGREEMENT (this \"Agreement\") is entered into as of March 14, 2024, among HALCYON FREIGHT SYSTEMS, INC., a Delaware corporation (the \"Borrower\"), each lender from time to time party hereto (collectively, the \"Lenders\" and individually, a \"Lender\"), and NORTHGATE BANK, N.A., as administrative agent for the Lenders (in such capacity, the \"Administrative Agent\").\n\nThe Borrower has requested that the Lenders provide a revolving credit facility, and the Lenders are willing to do so on the terms and conditions set forth herein. In consideration of the mutual covenants and agreements herein contained, the parties hereto covenant and agree as follows:\n\nARTICLE I DEFINITIONS AND ACCOUNTING TERMS\n\nSection 1.01 Defined Terms\n\nAs used in this Agreement, the following terms shall have the meanings set forth below:\n\n\"Adjusted Term SOFR\" means, for any Interest Period, the rate per annum equal to Term SOFR for such Interest Period plus the SOFR Adjustment; provided that if Adjusted Term SOFR as so determined would be less than the Floor, such rate shall be deemed to be equal to the Floor for all purposes of this Agreement.\n\n\"Affiliate\" means, with respect to any Person, another Person that directly, or indirectly through one or more intermediaries, Controls or is Controlled by or is under common Control with the Person specified.\n\n\"Aggregate Commitments\" means the Commitments of all the Lenders, the amount of which as of the Closing Date is the total set forth on Schedule 2.01.\n\n\"Applicable Prepayment Percentage\" means, with respect to any Disposition, (a) 100% if the Consolidated Total Leverage Ratio is greater than or equal to 3.50 to 1.00, (b) 50% if the Consolidated Total Leverage Ratio is greater than or equal to 2.50 to 1.00 but less than 3.50 to 1.00, and (c) 0% if the Consolidated Total Leverage Ratio is less than 2.50 to 1.00, in each case determined by reference to the Compliance Certificate most recently delivered before the date of such Disposition.\n\n\"Applicable Rate\" means, for any day, with respect to any Term SOFR Loan or Base Rate Loan, the applicable rate per annum set forth in the Pricing Grid under the caption \"Term SOFR Loans\" or \"Base Rate Loans\", as the case may be, opposite the Pricing Level in effect on such day.\n\n\"Base Rate\" means, for any day, a fluctuating rate per annum equal to the highest of (a) the Federal Funds Rate plus 0.50%, (b) the rate of interest in effect for such day as publicly announced from time to time by the Administrative Agent as its prime rate, and (c) Adjusted Term SOFR for a one-month Interest Period plus 1.00%.\n\n\"Base Rate Loan\" means a Loan that bears interest based on the Base Rate.\n\n\"Business Day\" means any day other than a Saturday, Sunday or other day on which commercial banks are authorized to close under the laws of, or are in fact closed in, the State of New York.\n\n\"Closing Date\" means the first date on which all of the conditions precedent in Section 4.01 are satisfied or waived, which date is March 14, 2024.\n\n\"Commitment\" means, as to each Lender, its obligation to make Loans to the Borrower pursuant to Section 2.01 in an aggregate principal amount at any one time outstanding not to exceed the amount set forth opposite such Lender's name on Schedule 2.01.\n\n\"Commitment Fee Rate\" means, for any fiscal quarter, the rate per annum set forth in the Pricing Grid under the caption \"Commitment Fee Rate\" opposite the Pricing Level determined from the Compliance Certificate delivered in respect of such fiscal quarter.\n\n\"Compliance Certificate\" means a certificate of a Responsible Officer of the Borrower delivered pursuant to Section 6.02(a), a summary of the most recently delivered of which is set forth on Schedule 6.02.\n\n\"Consolidated EBITDA\" means, for any Measurement Period, the consolidated net income of the Borrower and its Subsidiaries for such period plus, to the extent deducted in calculating such net income, interest charges, the provision for federal, state, local and foreign income taxes, and depreciation and amortization expense.\n\n\"Consolidated Interest Charges\" means, for any Measurement Period, the sum of all interest, premium payments, debt discount, fees, charges and related expenses of the Borrower and its Subsidiaries in connection with borrowed money, in each case to the extent treated as interest in accordance with GAAP.\n\n\"Consolidated Interest Coverage Ratio\" means, as of any date of determination, the ratio of (a) Consolidated EBITDA for the most recently completed Measurement Period to (b) Consolidated Interest Charges for such Measurement Period.\n\n\"Consolidated Total Debt\" means, as of any date of determination, the aggregate principal amount of all Indebtedness of the Borrower and its Subsidiaries outstanding on such date, determined on a consolidated basis in accordance with GAAP.\n\n\"Consolidated Total Leverage Ratio\" means, as of any date of determination, the ratio of (a) Consolidated Total Debt as of such date to (b) Consolidated EBITDA for the most recently completed Measurement Period.\n\n\"Control\" means the possession, directly or indirectly, of the power to direct or cause the direction of the management or policies of a Person, whether through the ability to exercise voting power, by contract or otherwise.\n\n\"Disposition\" means the sale, transfer, license, lease or other disposition of any property by the Borrower or any Subsidiary, including each transaction described on Schedule 7.05.\n\n\"Federal Funds Rate\" means, for any day, the rate per annum calculated by the Federal Reserve Bank of New York based on such day's federal funds transactions by depository institutions and published on the next succeeding Business Day.\n\n\"Floor\" means a rate of interest equal to 0.75% per annum.\n\n\"GAAP\" means generally accepted accounting principles in the United States, consistently applied.\n\n\"Indebtedness\" means, as to any Person, all obligations of such Person for borrowed money and all obligations of such Person evidenced by bonds, debentures, notes, loan agreements or other similar instruments.\n\n\"Interest Period\" means, as to each Term SOFR Loan, the period commencing on the date such Term SOFR Loan is disbursed and ending on the date one, three or six months thereafter, as selected by the Borrower in its Loan Notice.\n\n\"Loan\" means an extension of credit by a Lender to the Borrower under Article II.\n\n\"Maturity Date\" means the date that is five (5) years after the Closing Date; provided that if such date is not a Business Day, the Maturity Date shall be the next preceding Business Day.\n\n\"Measurement Period\" means, at any date of determination, the most recently completed four fiscal quarters of the Borrower.\n\n\"Net Cash Proceeds\" means, with respect to any Disposition, the gross cash proceeds received by the Borrower or any Subsidiary in respect of such Disposition, net of (a) the reasonable out-of-pocket transaction costs incurred in connection with such Disposition, (b) taxes paid or reasonably estimated to be payable as a result of such Disposition, and (c) the principal amount of any Indebtedness that is secured by the applicable asset and that is required to be repaid in connection with such Disposition.\n\n\"Person\" means any natural person, corporation, limited liability company, trust, joint venture, association, company, partnership, governmental authority or other entity.\n\n\"Pricing Grid\" means the table set forth on Schedule 1.01.\n\n\"Pricing Level\" means, as of any date of determination, the level set forth in the Pricing Grid that corresponds to the Consolidated Total Leverage Ratio shown in the Compliance Certificate most recently delivered on or before such date; provided that from the Closing Date until the date on which the first Compliance Certificate is delivered, Pricing Level II shall apply.\n\n\"Required Lenders\" means, at any time, Lenders holding more than 50% of the Aggregate Commitments at such time.\n\n\"Responsible Officer\" means the chief executive officer, president, chief financial officer, treasurer or controller of the Borrower.\n\n\"SOFR Adjustment\" means 0.10% per annum.\n\n\"Subsidiary\" of a Person means a corporation, partnership, limited liability company or other business entity of which a majority of the shares of voting securities is at the time beneficially owned by such Person.\n\n\"Term SOFR\" means, for any Interest Period, the forward-looking term rate based on the secured overnight financing rate for a tenor comparable to such Interest Period, as published by the CME Group Benchmark Administration Limited two Business Days before the first day of such Interest Period.\n\n\"Term SOFR Loan\" means a Loan that bears interest at a rate based on Adjusted Term SOFR.\n\n\"Total Outstandings\" means the aggregate outstanding principal amount of all Loans after giving effect to any borrowings and prepayments or repayments of Loans occurring on the applicable date.\n\nSection 1.02 Other Interpretive Provisions\n\nThe definitions of terms herein shall apply equally to the singular and plural forms of the terms defined. The words \"include\", \"includes\" and \"including\" shall be deemed to be followed by the phrase \"without limitation\". Unless the context requires otherwise, any reference herein to an Article, Section or Schedule shall be construed to refer to an Article or Section of, or a Schedule to, this Agreement. Section headings herein are included for convenience of reference only and shall not affect the interpretation of this Agreement.\n\nSection 1.03 Accounting Terms\n\nAll accounting terms not specifically or completely defined herein shall be construed in conformity with, and all financial data required to be submitted pursuant to this Agreement shall be prepared in conformity with, GAAP as in effect from time to time. If at any time any change in GAAP would affect the computation of any financial ratio or requirement set forth herein, the Administrative Agent and the Borrower shall negotiate in good faith to amend such ratio or requirement to preserve the original intent thereof.\n\nARTICLE II THE COMMITMENTS AND BORROWINGS\n\nSection 2.01 The Loans\n\nSubject to the terms and conditions set forth herein, each Lender severally agrees to make Loans to the Borrower from time to time, on any Business Day during the period from the Closing Date to the Maturity Date, in an aggregate amount not to exceed at any time outstanding the amount of such Lender's Commitment; provided that after giving effect to any borrowing, the Total Outstandings shall not exceed the Aggregate Commitments. Within the limits of each Lender's Commitment, the Borrower may borrow under this Section 2.01, prepay under Section 2.05 and reborrow under this Section 2.01.\n\nSection 2.02 Borrowings, Conversions and Continuations of Loans\n\nEach borrowing, each conversion of Loans from one type to the other, and each continuation of Term SOFR Loans shall be made upon the Borrower's irrevocable notice to the Administrative Agent, which may be given by telephone and confirmed promptly in writing. Each such notice must be received by the Administrative Agent not later than 11:00 a.m. three Business Days prior to the requested date of any borrowing of Term SOFR Loans. Each borrowing of Term SOFR Loans shall be in a principal amount of $2,000,000 or a whole multiple of $500,000 in excess thereof. After giving effect to all borrowings, there shall not be more than eight Interest Periods in effect.\n\nSection 2.05 Prepayments\n\n(a) Optional. The Borrower may, upon notice to the Administrative Agent, at any time or from time to time voluntarily prepay Loans in whole or in part without premium or penalty; provided that any prepayment of Term SOFR Loans shall be in a principal amount of $1,000,000 or a whole multiple of $500,000 in excess thereof.\n\n(b) Mandatory; Dispositions. If the Borrower or any Subsidiary makes any Disposition that results in the receipt of Net Cash Proceeds, the Borrower shall, within five Business Days after the date of receipt thereof, prepay the Loans in an aggregate principal amount equal to the Applicable Prepayment Percentage of such Net Cash Proceeds. Prepayments under this Section 2.05(b) shall not reduce the Aggregate Commitments.\n\n(c) Mandatory; Overadvance. If for any reason the Total Outstandings at any time exceed the Aggregate Commitments then in effect, the Borrower shall immediately prepay Loans in an aggregate amount equal to such excess.\n\nSection 2.08 Interest\n\n(a) Subject to the provisions of subsection (b) below, (i) each Term SOFR Loan shall bear interest on the outstanding principal amount thereof for each Interest Period at a rate per annum equal to Adjusted Term SOFR for such Interest Period plus the Applicable Rate; and (ii) each Base Rate Loan shall bear interest on the outstanding principal amount thereof from the applicable borrowing date at a rate per annum equal to the Base Rate plus the Applicable Rate.\n\n(b) If any amount payable by the Borrower under this Agreement is not paid when due, such amount shall thereafter bear interest at a fluctuating interest rate per annum at all times equal to the rate otherwise applicable thereto plus 2.00% per annum, to the fullest extent permitted by applicable law.\n\n(c) Interest on each Loan shall be due and payable in arrears on the last day of each Interest Period applicable thereto and, in the case of Base Rate Loans, on the last Business Day of each March, June, September and December.\n\nSection 2.09 Fees\n\n(a) Commitment Fee. The Borrower shall pay to the Administrative Agent, for the account of each Lender in accordance with its share of the Aggregate Commitments, a commitment fee for each fiscal quarter equal to the Commitment Fee Rate for such fiscal quarter multiplied by the actual daily amount by which the Aggregate Commitments exceed the Total Outstandings, averaged over such fiscal quarter. The commitment fee shall accrue at all times from the Closing Date to the Maturity Date and shall be due and payable quarterly in arrears, computed in accordance with Section 2.10.\n\n(b) Administrative Agent Fee. The Borrower shall pay to the Administrative Agent, for its own account, an annual administration fee of $75,000, payable on the Closing Date and on each anniversary thereof.\n\nSection 2.10 Computation of Interest and Fees\n\nAll computations of interest for Base Rate Loans determined by reference to the prime rate shall be made on the basis of a year of 365 or 366 days, as the case may be, and actual days elapsed. All other computations of fees and interest, including the commitment fee under Section 2.09(a), shall be made on the basis of a 360-day year and the actual number of days elapsed in the relevant period.\n\nARTICLE III TAXES, YIELD PROTECTION AND ILLEGALITY\n\nSection 3.01 Taxes\n\nAny and all payments by or on account of any obligation of the Borrower hereunder shall be made free and clear of and without reduction or withholding for any taxes, except as required by applicable law. If the Borrower shall be required by applicable law to deduct any taxes from such payments, then the sum payable shall be increased as necessary so that after making all required deductions the Administrative Agent or the applicable Lender receives an amount equal to the sum it would have received had no such deductions been made.\n\nSection 3.04 Increased Costs\n\nIf any change in law shall impose, modify or deem applicable any reserve, special deposit, compulsory loan, insurance charge or similar requirement against assets of, deposits with or for the account of, or credit extended or participated in by, any Lender, and the result shall be to increase the cost to such Lender of making or maintaining any Loan, then, upon request of such Lender, the Borrower will pay to such Lender such additional amount as will compensate such Lender for such additional costs incurred.\n\nARTICLE IV CONDITIONS PRECEDENT\n\nSection 4.01 Conditions of Initial Borrowing\n\nThe obligation of each Lender to make its initial Loan hereunder is subject to satisfaction of the following conditions precedent: (a) the Administrative Agent's receipt of executed counterparts of this Agreement; (b) receipt of such certificates of resolutions or other action, incumbency certificates and other certificates of Responsible Officers as the Administrative Agent may require; (c) a favorable opinion of counsel to the Borrower addressed to the Administrative Agent and each Lender; and (d) payment of all fees required to be paid on or before the Closing Date.\n\nSection 4.02 Conditions to All Borrowings\n\nThe obligation of each Lender to honor any request for a borrowing is subject to the following conditions precedent: (a) the representations and warranties of the Borrower contained in Article V shall be true and correct in all material respects on and as of the date of such borrowing; and (b) no default shall exist, or would result from such proposed borrowing or from the application of the proceeds thereof.\n\nARTICLE V REPRESENTATIONS AND WARRANTIES\n\nSection 5.01 Existence, Qualification and Power\n\nThe Borrower and each Subsidiary (a) is duly organized or formed, validly existing and in good standing under the laws of the jurisdiction of its incorporation or organization, and (b) has all requisite power and authority to own or lease its assets, carry on its business and execute, deliver and perform its obligations under this Agreement.\n\nSection 5.05 Financial Statements; No Material Adverse Effect\n\nThe audited consolidated balance sheet of the Borrower and its Subsidiaries for the fiscal year ended December 31, 2023 was prepared in accordance with GAAP and fairly presents the financial condition of the Borrower and its Subsidiaries as of the date thereof. As of December 31, 2023, Consolidated Total Debt was $298,000,000 and Consolidated EBITDA for the Measurement Period then ended was $118,400,000. Since December 31, 2023, there has been no event or circumstance that has had or could reasonably be expected to have a material adverse effect.\n\nSection 5.06 Litigation\n\nThere are no actions, suits, proceedings, claims or disputes pending or, to the knowledge of the Borrower, threatened, at law, in equity, in arbitration or before any governmental authority, by or against the Borrower or any of its Subsidiaries that purport to affect or pertain to this Agreement or that could reasonably be expected to have a material adverse effect.\n\nARTICLE VI AFFIRMATIVE COVENANTS\n\nSection 6.01 Financial Statements\n\nThe Borrower shall deliver to the Administrative Agent (a) as soon as available, but in any event within 90 days after the end of each fiscal year of the Borrower, a consolidated balance sheet of the Borrower and its Subsidiaries as at the end of such fiscal year, audited and accompanied by a report and opinion of an independent certified public accountant of nationally recognized standing; and (b) as soon as available, but in any event within 45 days after the end of each of the first three fiscal quarters of each fiscal year, an unaudited consolidated balance sheet as at the end of such fiscal quarter.\n\nSection 6.02 Certificates; Other Information\n\nThe Borrower shall deliver to the Administrative Agent (a) concurrently with the delivery of the financial statements referred to in Section 6.01, a duly completed Compliance Certificate signed by a Responsible Officer of the Borrower setting forth the Consolidated Total Debt, the Consolidated EBITDA and the calculation of the Consolidated Total Leverage Ratio as of the last day of the applicable fiscal quarter; and (b) promptly, such additional information regarding the business, financial or corporate affairs of the Borrower or any Subsidiary as the Administrative Agent may from time to time reasonably request.\n\nSection 6.05 Preservation of Existence\n\nThe Borrower shall, and shall cause each Subsidiary to, preserve, renew and maintain in full force and effect its legal existence and good standing under the laws of the jurisdiction of its organization, and take all reasonable action to maintain all rights, privileges, permits, licenses and franchises necessary or desirable in the normal conduct of its business.\n\nARTICLE VII NEGATIVE COVENANTS\n\nSection 7.01 Liens\n\nThe Borrower shall not, nor shall it permit any Subsidiary to, create, incur, assume or suffer to exist any lien upon any of its property, assets or revenues, whether now owned or hereafter acquired, other than liens securing Indebtedness in an aggregate principal amount not to exceed $15,000,000 at any time outstanding and liens for taxes not yet due.\n\nSection 7.05 Dispositions\n\nThe Borrower shall not, nor shall it permit any Subsidiary to, make any Disposition, except (a) Dispositions of obsolete or worn out property in the ordinary course of business; (b) Dispositions of inventory in the ordinary course of business; and (c) the Dispositions described on Schedule 7.05, so long as the Net Cash Proceeds thereof are applied in accordance with Section 2.05(b).\n\nSection 7.11 Financial Covenants\n\n(a) Consolidated Total Leverage Ratio. The Borrower shall not permit the Consolidated Total Leverage Ratio as of the end of any fiscal quarter of the Borrower to be greater than 4.25 to 1.00.\n\n(b) Consolidated Interest Coverage Ratio. The Borrower shall not permit the Consolidated Interest Coverage Ratio as of the end of any fiscal quarter of the Borrower to be less than the ratio set forth on Schedule 7.11 opposite the period in which such fiscal quarter ends.\n\nARTICLE VIII EVENTS OF DEFAULT AND REMEDIES\n\nSection 8.01 Events of Default\n\nAny of the following shall constitute an event of default: (a) the Borrower fails to pay when and as required to be paid herein any amount of principal of any Loan, or within three Business Days after the same becomes due, any interest on any Loan or any fee due hereunder; (b) the Borrower fails to perform or observe any term, covenant or agreement contained in Section 6.01, Section 6.02 or Article VII; (c) any representation or warranty made by the Borrower herein shall be incorrect or misleading in any material respect when made; or (d) the Borrower or any Subsidiary institutes or consents to the institution of any proceeding under any bankruptcy or insolvency law.\n\nSection 8.02 Remedies upon Event of Default\n\nIf any event of default occurs and is continuing, the Administrative Agent shall, at the request of the Required Lenders, declare the commitment of each Lender to make Loans to be terminated and declare the unpaid principal amount of all outstanding Loans, all interest accrued and unpaid thereon, and all other amounts owing or payable hereunder to be immediately due and payable, without presentment, demand, protest or other notice of any kind.\n\nARTICLE IX ADMINISTRATIVE AGENT\n\nSection 9.01 Appointment and Authority\n\nEach of the Lenders hereby irrevocably appoints Northgate Bank, N.A. to act on its behalf as the Administrative Agent hereunder and authorizes the Administrative Agent to take such actions on its behalf and to exercise such powers as are delegated to the Administrative Agent by the terms hereof, together with such actions and powers as are reasonably incidental thereto.\n\nSection 9.06 Resignation of Administrative Agent\n\nThe Administrative Agent may at any time give notice of its resignation to the Lenders and the Borrower. Upon receipt of any such notice of resignation, the Required Lenders shall have the right, in consultation with the Borrower, to appoint a successor, which shall be a bank with an office in the United States.\n\nARTICLE X MISCELLANEOUS\n\nSection 10.01 Amendments\n\nNo amendment or waiver of any provision of this Agreement, and no consent to any departure by the Borrower therefrom, shall be effective unless in writing signed by the Required Lenders and the Borrower and acknowledged by the Administrative Agent; provided that no such amendment shall extend or increase the Commitment of any Lender, or postpone the Maturity Date, without the written consent of such Lender.\n\nSection 10.02 Notices\n\nAll notices and other communications provided for herein shall be in writing and shall be delivered by hand or overnight courier service, mailed by certified or registered mail or sent by electronic mail to the address specified for the applicable party on its signature page hereto.\n\nSection 10.14 Governing Law; Jurisdiction\n\nThis Agreement shall be governed by, and construed in accordance with, the law of the State of New York. The Borrower irrevocably and unconditionally submits, for itself and its property, to the exclusive jurisdiction of the courts of the State of New York sitting in New York County and of the United States District Court of the Southern District of New York.\n\nSection 10.15 Waiver of Jury Trial\n\nEach party hereto hereby irrevocably waives, to the fullest extent permitted by applicable law, any right it may have to a trial by jury in any legal proceeding directly or indirectly arising out of or relating to this Agreement or the transactions contemplated hereby.\n\nSCHEDULE 1.01 PRICING GRID\n\nPricing Level | Consolidated Total Leverage Ratio | Term SOFR Loans | Base Rate Loans | Commitment Fee Rate\nI | Less than 2.00 to 1.00 | 1.500% | 0.500% | 0.200%\nII | Greater than or equal to 2.00 to 1.00 but less than 3.00 to 1.00 | 1.750% | 0.750% | 0.250%\nIII | Greater than or equal to 3.00 to 1.00 but less than 3.75 to 1.00 | 2.125% | 1.125% | 0.300%\nIV | Greater than or equal to 3.75 to 1.00 | 2.500% | 1.500% | 0.375%\n\nSCHEDULE 2.01 COMMITMENTS\n\nLender | Commitment\nNorthgate Bank, N.A. | $90,000,000\nCalder Valley Trust Company | $70,000,000\nFirst Pinnacle Savings Bank | $50,000,000\nWexford Commercial Bank | $40,000,000\nTotal | $250,000,000\n\nSCHEDULE 6.02 COMPLIANCE CERTIFICATE SUMMARY\n\nThe following summarizes the Compliance Certificate delivered by the Borrower on November 12, 2024 in respect of the fiscal quarter ended September 30, 2024, which fiscal quarter comprised 92 days.\n\nItem | Amount\nConsolidated Total Debt as of September 30, 2024 | $412,500,000\nConsolidated EBITDA for the Measurement Period ended September 30, 2024 | $125,000,000\nConsolidated Interest Charges for the Measurement Period ended September 30, 2024 | $31,250,000\nAverage daily Total Outstandings for the fiscal quarter ended September 30, 2024 | $130,000,000\n\nSCHEDULE 7.05 SPECIFIED DISPOSITIONS\n\nEach of the following transactions is a Disposition permitted under Section 7.05(c). Amounts are stated as received or incurred by the Borrower and its Subsidiaries.\n\nDisposition | Date | Gross Cash Proceeds | Transaction Costs | Taxes Payable | Secured Indebtedness Repaid\nDayton Terminal Disposition | December 2, 2024 | $18,400,000 | $650,000 | $2,150,000 | $3,600,000\nReno Fleet Disposition | January 20, 2025 | $6,250,000 | $180,000 | $940,000 | $0\n\nSCHEDULE 7.11 MINIMUM CONSOLIDATED INTEREST COVERAGE RATIO\n\nPeriod in Which Fiscal Quarter Ends | Minimum Consolidated Interest Coverage Ratio\nClosing Date through December 31, 2024 | 3.00 to 1.00\nJanuary 1, 2025 through December 31, 2025 | 3.25 to 1.00\nJanuary 1, 2026 and thereafter | 3.50 to 1.00\n",
+      "annotations": [
+        {
+          "id": "credit-001",
+          "raw_text": "CREDIT AGREEMENT",
+          "structural": true,
+          "label": "Title",
+          "char_start": 0,
+          "char_end": 16
+        },
+        {
+          "id": "credit-002",
+          "raw_text": "This CREDIT AGREEMENT (this \"Agreement\") is entered into as of March 14, 2024, among HALCYON FREIGHT SYSTEMS, INC., a Delaware corporation (the \"Borrower\"), each lender from time to time party hereto (collectively, the \"Lenders\" and individually, a \"Lender\"), and NORTHGATE BANK, N.A., as administrative agent for the Lenders (in such capacity, the \"Administrative Agent\").",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 18,
+          "char_end": 391,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-003",
+          "raw_text": "The Borrower has requested that the Lenders provide a revolving credit facility, and the Lenders are willing to do so on the terms and conditions set forth herein. In consideration of the mutual covenants and agreements herein contained, the parties hereto covenant and agree as follows:",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 393,
+          "char_end": 680,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-004",
+          "raw_text": "ARTICLE I DEFINITIONS AND ACCOUNTING TERMS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 682,
+          "char_end": 724,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-005",
+          "raw_text": "Section 1.01 Defined Terms",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 726,
+          "char_end": 752,
+          "parent_id": "credit-004"
+        },
+        {
+          "id": "credit-006",
+          "raw_text": "As used in this Agreement, the following terms shall have the meanings set forth below:",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 754,
+          "char_end": 841,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-007",
+          "raw_text": "\"Adjusted Term SOFR\" means, for any Interest Period, the rate per annum equal to Term SOFR for such Interest Period plus the SOFR Adjustment; provided that if Adjusted Term SOFR as so determined would be less than the Floor, such rate shall be deemed to be equal to the Floor for all purposes of this Agreement.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 843,
+          "char_end": 1154,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-008",
+          "raw_text": "\"Affiliate\" means, with respect to any Person, another Person that directly, or indirectly through one or more intermediaries, Controls or is Controlled by or is under common Control with the Person specified.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1156,
+          "char_end": 1365,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-009",
+          "raw_text": "\"Aggregate Commitments\" means the Commitments of all the Lenders, the amount of which as of the Closing Date is the total set forth on Schedule 2.01.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1367,
+          "char_end": 1516,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-010",
+          "raw_text": "\"Applicable Prepayment Percentage\" means, with respect to any Disposition, (a) 100% if the Consolidated Total Leverage Ratio is greater than or equal to 3.50 to 1.00, (b) 50% if the Consolidated Total Leverage Ratio is greater than or equal to 2.50 to 1.00 but less than 3.50 to 1.00, and (c) 0% if the Consolidated Total Leverage Ratio is less than 2.50 to 1.00, in each case determined by reference to the Compliance Certificate most recently delivered before the date of such Disposition.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1518,
+          "char_end": 2009,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-011",
+          "raw_text": "\"Applicable Rate\" means, for any day, with respect to any Term SOFR Loan or Base Rate Loan, the applicable rate per annum set forth in the Pricing Grid under the caption \"Term SOFR Loans\" or \"Base Rate Loans\", as the case may be, opposite the Pricing Level in effect on such day.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2011,
+          "char_end": 2290,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-012",
+          "raw_text": "\"Base Rate\" means, for any day, a fluctuating rate per annum equal to the highest of (a) the Federal Funds Rate plus 0.50%, (b) the rate of interest in effect for such day as publicly announced from time to time by the Administrative Agent as its prime rate, and (c) Adjusted Term SOFR for a one-month Interest Period plus 1.00%.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2292,
+          "char_end": 2621,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-013",
+          "raw_text": "\"Base Rate Loan\" means a Loan that bears interest based on the Base Rate.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2623,
+          "char_end": 2696,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-014",
+          "raw_text": "\"Business Day\" means any day other than a Saturday, Sunday or other day on which commercial banks are authorized to close under the laws of, or are in fact closed in, the State of New York.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2698,
+          "char_end": 2887,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-015",
+          "raw_text": "\"Closing Date\" means the first date on which all of the conditions precedent in Section 4.01 are satisfied or waived, which date is March 14, 2024.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2889,
+          "char_end": 3036,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-016",
+          "raw_text": "\"Commitment\" means, as to each Lender, its obligation to make Loans to the Borrower pursuant to Section 2.01 in an aggregate principal amount at any one time outstanding not to exceed the amount set forth opposite such Lender's name on Schedule 2.01.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3038,
+          "char_end": 3288,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-017",
+          "raw_text": "\"Commitment Fee Rate\" means, for any fiscal quarter, the rate per annum set forth in the Pricing Grid under the caption \"Commitment Fee Rate\" opposite the Pricing Level determined from the Compliance Certificate delivered in respect of such fiscal quarter.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3290,
+          "char_end": 3546,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-018",
+          "raw_text": "\"Compliance Certificate\" means a certificate of a Responsible Officer of the Borrower delivered pursuant to Section 6.02(a), a summary of the most recently delivered of which is set forth on Schedule 6.02.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3548,
+          "char_end": 3753,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-019",
+          "raw_text": "\"Consolidated EBITDA\" means, for any Measurement Period, the consolidated net income of the Borrower and its Subsidiaries for such period plus, to the extent deducted in calculating such net income, interest charges, the provision for federal, state, local and foreign income taxes, and depreciation and amortization expense.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3755,
+          "char_end": 4080,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-020",
+          "raw_text": "\"Consolidated Interest Charges\" means, for any Measurement Period, the sum of all interest, premium payments, debt discount, fees, charges and related expenses of the Borrower and its Subsidiaries in connection with borrowed money, in each case to the extent treated as interest in accordance with GAAP.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4082,
+          "char_end": 4385,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-021",
+          "raw_text": "\"Consolidated Interest Coverage Ratio\" means, as of any date of determination, the ratio of (a) Consolidated EBITDA for the most recently completed Measurement Period to (b) Consolidated Interest Charges for such Measurement Period.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4387,
+          "char_end": 4619,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-022",
+          "raw_text": "\"Consolidated Total Debt\" means, as of any date of determination, the aggregate principal amount of all Indebtedness of the Borrower and its Subsidiaries outstanding on such date, determined on a consolidated basis in accordance with GAAP.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4621,
+          "char_end": 4860,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-023",
+          "raw_text": "\"Consolidated Total Leverage Ratio\" means, as of any date of determination, the ratio of (a) Consolidated Total Debt as of such date to (b) Consolidated EBITDA for the most recently completed Measurement Period.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4862,
+          "char_end": 5073,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-024",
+          "raw_text": "\"Control\" means the possession, directly or indirectly, of the power to direct or cause the direction of the management or policies of a Person, whether through the ability to exercise voting power, by contract or otherwise.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5075,
+          "char_end": 5299,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-025",
+          "raw_text": "\"Disposition\" means the sale, transfer, license, lease or other disposition of any property by the Borrower or any Subsidiary, including each transaction described on Schedule 7.05.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5301,
+          "char_end": 5482,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-026",
+          "raw_text": "\"Federal Funds Rate\" means, for any day, the rate per annum calculated by the Federal Reserve Bank of New York based on such day's federal funds transactions by depository institutions and published on the next succeeding Business Day.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5484,
+          "char_end": 5719,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-027",
+          "raw_text": "\"Floor\" means a rate of interest equal to 0.75% per annum.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5721,
+          "char_end": 5779,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-028",
+          "raw_text": "\"GAAP\" means generally accepted accounting principles in the United States, consistently applied.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5781,
+          "char_end": 5878,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-029",
+          "raw_text": "\"Indebtedness\" means, as to any Person, all obligations of such Person for borrowed money and all obligations of such Person evidenced by bonds, debentures, notes, loan agreements or other similar instruments.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5880,
+          "char_end": 6089,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-030",
+          "raw_text": "\"Interest Period\" means, as to each Term SOFR Loan, the period commencing on the date such Term SOFR Loan is disbursed and ending on the date one, three or six months thereafter, as selected by the Borrower in its Loan Notice.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 6091,
+          "char_end": 6317,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-031",
+          "raw_text": "\"Loan\" means an extension of credit by a Lender to the Borrower under Article II.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 6319,
+          "char_end": 6400,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-032",
+          "raw_text": "\"Maturity Date\" means the date that is five (5) years after the Closing Date; provided that if such date is not a Business Day, the Maturity Date shall be the next preceding Business Day.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 6402,
+          "char_end": 6589,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-033",
+          "raw_text": "\"Measurement Period\" means, at any date of determination, the most recently completed four fiscal quarters of the Borrower.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 6591,
+          "char_end": 6714,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-034",
+          "raw_text": "\"Net Cash Proceeds\" means, with respect to any Disposition, the gross cash proceeds received by the Borrower or any Subsidiary in respect of such Disposition, net of (a) the reasonable out-of-pocket transaction costs incurred in connection with such Disposition, (b) taxes paid or reasonably estimated to be payable as a result of such Disposition, and (c) the principal amount of any Indebtedness that is secured by the applicable asset and that is required to be repaid in connection with such Disposition.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 6716,
+          "char_end": 7224,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-035",
+          "raw_text": "\"Person\" means any natural person, corporation, limited liability company, trust, joint venture, association, company, partnership, governmental authority or other entity.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 7226,
+          "char_end": 7397,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-036",
+          "raw_text": "\"Pricing Grid\" means the table set forth on Schedule 1.01.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 7399,
+          "char_end": 7457,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-037",
+          "raw_text": "\"Pricing Level\" means, as of any date of determination, the level set forth in the Pricing Grid that corresponds to the Consolidated Total Leverage Ratio shown in the Compliance Certificate most recently delivered on or before such date; provided that from the Closing Date until the date on which the first Compliance Certificate is delivered, Pricing Level II shall apply.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 7459,
+          "char_end": 7833,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-038",
+          "raw_text": "\"Required Lenders\" means, at any time, Lenders holding more than 50% of the Aggregate Commitments at such time.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 7835,
+          "char_end": 7946,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-039",
+          "raw_text": "\"Responsible Officer\" means the chief executive officer, president, chief financial officer, treasurer or controller of the Borrower.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 7948,
+          "char_end": 8081,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-040",
+          "raw_text": "\"SOFR Adjustment\" means 0.10% per annum.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 8083,
+          "char_end": 8123,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-041",
+          "raw_text": "\"Subsidiary\" of a Person means a corporation, partnership, limited liability company or other business entity of which a majority of the shares of voting securities is at the time beneficially owned by such Person.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 8125,
+          "char_end": 8339,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-042",
+          "raw_text": "\"Term SOFR\" means, for any Interest Period, the forward-looking term rate based on the secured overnight financing rate for a tenor comparable to such Interest Period, as published by the CME Group Benchmark Administration Limited two Business Days before the first day of such Interest Period.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 8341,
+          "char_end": 8635,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-043",
+          "raw_text": "\"Term SOFR Loan\" means a Loan that bears interest at a rate based on Adjusted Term SOFR.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 8637,
+          "char_end": 8725,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-044",
+          "raw_text": "\"Total Outstandings\" means the aggregate outstanding principal amount of all Loans after giving effect to any borrowings and prepayments or repayments of Loans occurring on the applicable date.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 8727,
+          "char_end": 8920,
+          "parent_id": "credit-005"
+        },
+        {
+          "id": "credit-045",
+          "raw_text": "Section 1.02 Other Interpretive Provisions",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 8922,
+          "char_end": 8964,
+          "parent_id": "credit-004"
+        },
+        {
+          "id": "credit-046",
+          "raw_text": "The definitions of terms herein shall apply equally to the singular and plural forms of the terms defined. The words \"include\", \"includes\" and \"including\" shall be deemed to be followed by the phrase \"without limitation\". Unless the context requires otherwise, any reference herein to an Article, Section or Schedule shall be construed to refer to an Article or Section of, or a Schedule to, this Agreement. Section headings herein are included for convenience of reference only and shall not affect the interpretation of this Agreement.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 8966,
+          "char_end": 9503,
+          "parent_id": "credit-045"
+        },
+        {
+          "id": "credit-047",
+          "raw_text": "Section 1.03 Accounting Terms",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 9505,
+          "char_end": 9534,
+          "parent_id": "credit-004"
+        },
+        {
+          "id": "credit-048",
+          "raw_text": "All accounting terms not specifically or completely defined herein shall be construed in conformity with, and all financial data required to be submitted pursuant to this Agreement shall be prepared in conformity with, GAAP as in effect from time to time. If at any time any change in GAAP would affect the computation of any financial ratio or requirement set forth herein, the Administrative Agent and the Borrower shall negotiate in good faith to amend such ratio or requirement to preserve the original intent thereof.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 9536,
+          "char_end": 10058,
+          "parent_id": "credit-047"
+        },
+        {
+          "id": "credit-049",
+          "raw_text": "ARTICLE II THE COMMITMENTS AND BORROWINGS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 10060,
+          "char_end": 10101,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-050",
+          "raw_text": "Section 2.01 The Loans",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 10103,
+          "char_end": 10125,
+          "parent_id": "credit-049"
+        },
+        {
+          "id": "credit-051",
+          "raw_text": "Subject to the terms and conditions set forth herein, each Lender severally agrees to make Loans to the Borrower from time to time, on any Business Day during the period from the Closing Date to the Maturity Date, in an aggregate amount not to exceed at any time outstanding the amount of such Lender's Commitment; provided that after giving effect to any borrowing, the Total Outstandings shall not exceed the Aggregate Commitments. Within the limits of each Lender's Commitment, the Borrower may borrow under this Section 2.01, prepay under Section 2.05 and reborrow under this Section 2.01.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 10127,
+          "char_end": 10720,
+          "parent_id": "credit-050"
+        },
+        {
+          "id": "credit-052",
+          "raw_text": "Section 2.02 Borrowings, Conversions and Continuations of Loans",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 10722,
+          "char_end": 10785,
+          "parent_id": "credit-049"
+        },
+        {
+          "id": "credit-053",
+          "raw_text": "Each borrowing, each conversion of Loans from one type to the other, and each continuation of Term SOFR Loans shall be made upon the Borrower's irrevocable notice to the Administrative Agent, which may be given by telephone and confirmed promptly in writing. Each such notice must be received by the Administrative Agent not later than 11:00 a.m. three Business Days prior to the requested date of any borrowing of Term SOFR Loans. Each borrowing of Term SOFR Loans shall be in a principal amount of $2,000,000 or a whole multiple of $500,000 in excess thereof. After giving effect to all borrowings, there shall not be more than eight Interest Periods in effect.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 10787,
+          "char_end": 11450,
+          "parent_id": "credit-052"
+        },
+        {
+          "id": "credit-054",
+          "raw_text": "Section 2.05 Prepayments",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 11452,
+          "char_end": 11476,
+          "parent_id": "credit-049"
+        },
+        {
+          "id": "credit-055",
+          "raw_text": "(a) Optional. The Borrower may, upon notice to the Administrative Agent, at any time or from time to time voluntarily prepay Loans in whole or in part without premium or penalty; provided that any prepayment of Term SOFR Loans shall be in a principal amount of $1,000,000 or a whole multiple of $500,000 in excess thereof.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 11478,
+          "char_end": 11800,
+          "parent_id": "credit-054"
+        },
+        {
+          "id": "credit-056",
+          "raw_text": "(b) Mandatory; Dispositions. If the Borrower or any Subsidiary makes any Disposition that results in the receipt of Net Cash Proceeds, the Borrower shall, within five Business Days after the date of receipt thereof, prepay the Loans in an aggregate principal amount equal to the Applicable Prepayment Percentage of such Net Cash Proceeds. Prepayments under this Section 2.05(b) shall not reduce the Aggregate Commitments.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 11802,
+          "char_end": 12223,
+          "parent_id": "credit-054"
+        },
+        {
+          "id": "credit-057",
+          "raw_text": "(c) Mandatory; Overadvance. If for any reason the Total Outstandings at any time exceed the Aggregate Commitments then in effect, the Borrower shall immediately prepay Loans in an aggregate amount equal to such excess.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 12225,
+          "char_end": 12443,
+          "parent_id": "credit-054"
+        },
+        {
+          "id": "credit-058",
+          "raw_text": "Section 2.08 Interest",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 12445,
+          "char_end": 12466,
+          "parent_id": "credit-049"
+        },
+        {
+          "id": "credit-059",
+          "raw_text": "(a) Subject to the provisions of subsection (b) below, (i) each Term SOFR Loan shall bear interest on the outstanding principal amount thereof for each Interest Period at a rate per annum equal to Adjusted Term SOFR for such Interest Period plus the Applicable Rate; and (ii) each Base Rate Loan shall bear interest on the outstanding principal amount thereof from the applicable borrowing date at a rate per annum equal to the Base Rate plus the Applicable Rate.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 12468,
+          "char_end": 12931,
+          "parent_id": "credit-058"
+        },
+        {
+          "id": "credit-060",
+          "raw_text": "(b) If any amount payable by the Borrower under this Agreement is not paid when due, such amount shall thereafter bear interest at a fluctuating interest rate per annum at all times equal to the rate otherwise applicable thereto plus 2.00% per annum, to the fullest extent permitted by applicable law.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 12933,
+          "char_end": 13234,
+          "parent_id": "credit-058"
+        },
+        {
+          "id": "credit-061",
+          "raw_text": "(c) Interest on each Loan shall be due and payable in arrears on the last day of each Interest Period applicable thereto and, in the case of Base Rate Loans, on the last Business Day of each March, June, September and December.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 13236,
+          "char_end": 13463,
+          "parent_id": "credit-058"
+        },
+        {
+          "id": "credit-062",
+          "raw_text": "Section 2.09 Fees",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 13465,
+          "char_end": 13482,
+          "parent_id": "credit-049"
+        },
+        {
+          "id": "credit-063",
+          "raw_text": "(a) Commitment Fee. The Borrower shall pay to the Administrative Agent, for the account of each Lender in accordance with its share of the Aggregate Commitments, a commitment fee for each fiscal quarter equal to the Commitment Fee Rate for such fiscal quarter multiplied by the actual daily amount by which the Aggregate Commitments exceed the Total Outstandings, averaged over such fiscal quarter. The commitment fee shall accrue at all times from the Closing Date to the Maturity Date and shall be due and payable quarterly in arrears, computed in accordance with Section 2.10.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 13484,
+          "char_end": 14063,
+          "parent_id": "credit-062"
+        },
+        {
+          "id": "credit-064",
+          "raw_text": "(b) Administrative Agent Fee. The Borrower shall pay to the Administrative Agent, for its own account, an annual administration fee of $75,000, payable on the Closing Date and on each anniversary thereof.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 14065,
+          "char_end": 14269,
+          "parent_id": "credit-062"
+        },
+        {
+          "id": "credit-065",
+          "raw_text": "Section 2.10 Computation of Interest and Fees",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 14271,
+          "char_end": 14316,
+          "parent_id": "credit-049"
+        },
+        {
+          "id": "credit-066",
+          "raw_text": "All computations of interest for Base Rate Loans determined by reference to the prime rate shall be made on the basis of a year of 365 or 366 days, as the case may be, and actual days elapsed. All other computations of fees and interest, including the commitment fee under Section 2.09(a), shall be made on the basis of a 360-day year and the actual number of days elapsed in the relevant period.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 14318,
+          "char_end": 14714,
+          "parent_id": "credit-065"
+        },
+        {
+          "id": "credit-067",
+          "raw_text": "ARTICLE III TAXES, YIELD PROTECTION AND ILLEGALITY",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 14716,
+          "char_end": 14766,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-068",
+          "raw_text": "Section 3.01 Taxes",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 14768,
+          "char_end": 14786,
+          "parent_id": "credit-067"
+        },
+        {
+          "id": "credit-069",
+          "raw_text": "Any and all payments by or on account of any obligation of the Borrower hereunder shall be made free and clear of and without reduction or withholding for any taxes, except as required by applicable law. If the Borrower shall be required by applicable law to deduct any taxes from such payments, then the sum payable shall be increased as necessary so that after making all required deductions the Administrative Agent or the applicable Lender receives an amount equal to the sum it would have received had no such deductions been made.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 14788,
+          "char_end": 15324,
+          "parent_id": "credit-068"
+        },
+        {
+          "id": "credit-070",
+          "raw_text": "Section 3.04 Increased Costs",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 15326,
+          "char_end": 15354,
+          "parent_id": "credit-067"
+        },
+        {
+          "id": "credit-071",
+          "raw_text": "If any change in law shall impose, modify or deem applicable any reserve, special deposit, compulsory loan, insurance charge or similar requirement against assets of, deposits with or for the account of, or credit extended or participated in by, any Lender, and the result shall be to increase the cost to such Lender of making or maintaining any Loan, then, upon request of such Lender, the Borrower will pay to such Lender such additional amount as will compensate such Lender for such additional costs incurred.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 15356,
+          "char_end": 15870,
+          "parent_id": "credit-070"
+        },
+        {
+          "id": "credit-072",
+          "raw_text": "ARTICLE IV CONDITIONS PRECEDENT",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 15872,
+          "char_end": 15903,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-073",
+          "raw_text": "Section 4.01 Conditions of Initial Borrowing",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 15905,
+          "char_end": 15949,
+          "parent_id": "credit-072"
+        },
+        {
+          "id": "credit-074",
+          "raw_text": "The obligation of each Lender to make its initial Loan hereunder is subject to satisfaction of the following conditions precedent: (a) the Administrative Agent's receipt of executed counterparts of this Agreement; (b) receipt of such certificates of resolutions or other action, incumbency certificates and other certificates of Responsible Officers as the Administrative Agent may require; (c) a favorable opinion of counsel to the Borrower addressed to the Administrative Agent and each Lender; and (d) payment of all fees required to be paid on or before the Closing Date.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 15951,
+          "char_end": 16526,
+          "parent_id": "credit-073"
+        },
+        {
+          "id": "credit-075",
+          "raw_text": "Section 4.02 Conditions to All Borrowings",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 16528,
+          "char_end": 16569,
+          "parent_id": "credit-072"
+        },
+        {
+          "id": "credit-076",
+          "raw_text": "The obligation of each Lender to honor any request for a borrowing is subject to the following conditions precedent: (a) the representations and warranties of the Borrower contained in Article V shall be true and correct in all material respects on and as of the date of such borrowing; and (b) no default shall exist, or would result from such proposed borrowing or from the application of the proceeds thereof.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 16571,
+          "char_end": 16983,
+          "parent_id": "credit-075"
+        },
+        {
+          "id": "credit-077",
+          "raw_text": "ARTICLE V REPRESENTATIONS AND WARRANTIES",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 16985,
+          "char_end": 17025,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-078",
+          "raw_text": "Section 5.01 Existence, Qualification and Power",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 17027,
+          "char_end": 17074,
+          "parent_id": "credit-077"
+        },
+        {
+          "id": "credit-079",
+          "raw_text": "The Borrower and each Subsidiary (a) is duly organized or formed, validly existing and in good standing under the laws of the jurisdiction of its incorporation or organization, and (b) has all requisite power and authority to own or lease its assets, carry on its business and execute, deliver and perform its obligations under this Agreement.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 17076,
+          "char_end": 17419,
+          "parent_id": "credit-078"
+        },
+        {
+          "id": "credit-080",
+          "raw_text": "Section 5.05 Financial Statements; No Material Adverse Effect",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 17421,
+          "char_end": 17482,
+          "parent_id": "credit-077"
+        },
+        {
+          "id": "credit-081",
+          "raw_text": "The audited consolidated balance sheet of the Borrower and its Subsidiaries for the fiscal year ended December 31, 2023 was prepared in accordance with GAAP and fairly presents the financial condition of the Borrower and its Subsidiaries as of the date thereof. As of December 31, 2023, Consolidated Total Debt was $298,000,000 and Consolidated EBITDA for the Measurement Period then ended was $118,400,000. Since December 31, 2023, there has been no event or circumstance that has had or could reasonably be expected to have a material adverse effect.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 17484,
+          "char_end": 18036,
+          "parent_id": "credit-080"
+        },
+        {
+          "id": "credit-082",
+          "raw_text": "Section 5.06 Litigation",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 18038,
+          "char_end": 18061,
+          "parent_id": "credit-077"
+        },
+        {
+          "id": "credit-083",
+          "raw_text": "There are no actions, suits, proceedings, claims or disputes pending or, to the knowledge of the Borrower, threatened, at law, in equity, in arbitration or before any governmental authority, by or against the Borrower or any of its Subsidiaries that purport to affect or pertain to this Agreement or that could reasonably be expected to have a material adverse effect.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 18063,
+          "char_end": 18431,
+          "parent_id": "credit-082"
+        },
+        {
+          "id": "credit-084",
+          "raw_text": "ARTICLE VI AFFIRMATIVE COVENANTS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 18433,
+          "char_end": 18465,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-085",
+          "raw_text": "Section 6.01 Financial Statements",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 18467,
+          "char_end": 18500,
+          "parent_id": "credit-084"
+        },
+        {
+          "id": "credit-086",
+          "raw_text": "The Borrower shall deliver to the Administrative Agent (a) as soon as available, but in any event within 90 days after the end of each fiscal year of the Borrower, a consolidated balance sheet of the Borrower and its Subsidiaries as at the end of such fiscal year, audited and accompanied by a report and opinion of an independent certified public accountant of nationally recognized standing; and (b) as soon as available, but in any event within 45 days after the end of each of the first three fiscal quarters of each fiscal year, an unaudited consolidated balance sheet as at the end of such fiscal quarter.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 18502,
+          "char_end": 19113,
+          "parent_id": "credit-085"
+        },
+        {
+          "id": "credit-087",
+          "raw_text": "Section 6.02 Certificates; Other Information",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 19115,
+          "char_end": 19159,
+          "parent_id": "credit-084"
+        },
+        {
+          "id": "credit-088",
+          "raw_text": "The Borrower shall deliver to the Administrative Agent (a) concurrently with the delivery of the financial statements referred to in Section 6.01, a duly completed Compliance Certificate signed by a Responsible Officer of the Borrower setting forth the Consolidated Total Debt, the Consolidated EBITDA and the calculation of the Consolidated Total Leverage Ratio as of the last day of the applicable fiscal quarter; and (b) promptly, such additional information regarding the business, financial or corporate affairs of the Borrower or any Subsidiary as the Administrative Agent may from time to time reasonably request.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 19161,
+          "char_end": 19781,
+          "parent_id": "credit-087"
+        },
+        {
+          "id": "credit-089",
+          "raw_text": "Section 6.05 Preservation of Existence",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 19783,
+          "char_end": 19821,
+          "parent_id": "credit-084"
+        },
+        {
+          "id": "credit-090",
+          "raw_text": "The Borrower shall, and shall cause each Subsidiary to, preserve, renew and maintain in full force and effect its legal existence and good standing under the laws of the jurisdiction of its organization, and take all reasonable action to maintain all rights, privileges, permits, licenses and franchises necessary or desirable in the normal conduct of its business.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 19823,
+          "char_end": 20188,
+          "parent_id": "credit-089"
+        },
+        {
+          "id": "credit-091",
+          "raw_text": "ARTICLE VII NEGATIVE COVENANTS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 20190,
+          "char_end": 20220,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-092",
+          "raw_text": "Section 7.01 Liens",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 20222,
+          "char_end": 20240,
+          "parent_id": "credit-091"
+        },
+        {
+          "id": "credit-093",
+          "raw_text": "The Borrower shall not, nor shall it permit any Subsidiary to, create, incur, assume or suffer to exist any lien upon any of its property, assets or revenues, whether now owned or hereafter acquired, other than liens securing Indebtedness in an aggregate principal amount not to exceed $15,000,000 at any time outstanding and liens for taxes not yet due.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 20242,
+          "char_end": 20596,
+          "parent_id": "credit-092"
+        },
+        {
+          "id": "credit-094",
+          "raw_text": "Section 7.05 Dispositions",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 20598,
+          "char_end": 20623,
+          "parent_id": "credit-091"
+        },
+        {
+          "id": "credit-095",
+          "raw_text": "The Borrower shall not, nor shall it permit any Subsidiary to, make any Disposition, except (a) Dispositions of obsolete or worn out property in the ordinary course of business; (b) Dispositions of inventory in the ordinary course of business; and (c) the Dispositions described on Schedule 7.05, so long as the Net Cash Proceeds thereof are applied in accordance with Section 2.05(b).",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 20625,
+          "char_end": 21010,
+          "parent_id": "credit-094"
+        },
+        {
+          "id": "credit-096",
+          "raw_text": "Section 7.11 Financial Covenants",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 21012,
+          "char_end": 21044,
+          "parent_id": "credit-091"
+        },
+        {
+          "id": "credit-097",
+          "raw_text": "(a) Consolidated Total Leverage Ratio. The Borrower shall not permit the Consolidated Total Leverage Ratio as of the end of any fiscal quarter of the Borrower to be greater than 4.25 to 1.00.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 21046,
+          "char_end": 21237,
+          "parent_id": "credit-096"
+        },
+        {
+          "id": "credit-098",
+          "raw_text": "(b) Consolidated Interest Coverage Ratio. The Borrower shall not permit the Consolidated Interest Coverage Ratio as of the end of any fiscal quarter of the Borrower to be less than the ratio set forth on Schedule 7.11 opposite the period in which such fiscal quarter ends.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 21239,
+          "char_end": 21511,
+          "parent_id": "credit-096"
+        },
+        {
+          "id": "credit-099",
+          "raw_text": "ARTICLE VIII EVENTS OF DEFAULT AND REMEDIES",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 21513,
+          "char_end": 21556,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-100",
+          "raw_text": "Section 8.01 Events of Default",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 21558,
+          "char_end": 21588,
+          "parent_id": "credit-099"
+        },
+        {
+          "id": "credit-101",
+          "raw_text": "Any of the following shall constitute an event of default: (a) the Borrower fails to pay when and as required to be paid herein any amount of principal of any Loan, or within three Business Days after the same becomes due, any interest on any Loan or any fee due hereunder; (b) the Borrower fails to perform or observe any term, covenant or agreement contained in Section 6.01, Section 6.02 or Article VII; (c) any representation or warranty made by the Borrower herein shall be incorrect or misleading in any material respect when made; or (d) the Borrower or any Subsidiary institutes or consents to the institution of any proceeding under any bankruptcy or insolvency law.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 21590,
+          "char_end": 22265,
+          "parent_id": "credit-100"
+        },
+        {
+          "id": "credit-102",
+          "raw_text": "Section 8.02 Remedies upon Event of Default",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 22267,
+          "char_end": 22310,
+          "parent_id": "credit-099"
+        },
+        {
+          "id": "credit-103",
+          "raw_text": "If any event of default occurs and is continuing, the Administrative Agent shall, at the request of the Required Lenders, declare the commitment of each Lender to make Loans to be terminated and declare the unpaid principal amount of all outstanding Loans, all interest accrued and unpaid thereon, and all other amounts owing or payable hereunder to be immediately due and payable, without presentment, demand, protest or other notice of any kind.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 22312,
+          "char_end": 22759,
+          "parent_id": "credit-102"
+        },
+        {
+          "id": "credit-104",
+          "raw_text": "ARTICLE IX ADMINISTRATIVE AGENT",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 22761,
+          "char_end": 22792,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-105",
+          "raw_text": "Section 9.01 Appointment and Authority",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 22794,
+          "char_end": 22832,
+          "parent_id": "credit-104"
+        },
+        {
+          "id": "credit-106",
+          "raw_text": "Each of the Lenders hereby irrevocably appoints Northgate Bank, N.A. to act on its behalf as the Administrative Agent hereunder and authorizes the Administrative Agent to take such actions on its behalf and to exercise such powers as are delegated to the Administrative Agent by the terms hereof, together with such actions and powers as are reasonably incidental thereto.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 22834,
+          "char_end": 23206,
+          "parent_id": "credit-105"
+        },
+        {
+          "id": "credit-107",
+          "raw_text": "Section 9.06 Resignation of Administrative Agent",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 23208,
+          "char_end": 23256,
+          "parent_id": "credit-104"
+        },
+        {
+          "id": "credit-108",
+          "raw_text": "The Administrative Agent may at any time give notice of its resignation to the Lenders and the Borrower. Upon receipt of any such notice of resignation, the Required Lenders shall have the right, in consultation with the Borrower, to appoint a successor, which shall be a bank with an office in the United States.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 23258,
+          "char_end": 23571,
+          "parent_id": "credit-107"
+        },
+        {
+          "id": "credit-109",
+          "raw_text": "ARTICLE X MISCELLANEOUS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 23573,
+          "char_end": 23596,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-110",
+          "raw_text": "Section 10.01 Amendments",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 23598,
+          "char_end": 23622,
+          "parent_id": "credit-109"
+        },
+        {
+          "id": "credit-111",
+          "raw_text": "No amendment or waiver of any provision of this Agreement, and no consent to any departure by the Borrower therefrom, shall be effective unless in writing signed by the Required Lenders and the Borrower and acknowledged by the Administrative Agent; provided that no such amendment shall extend or increase the Commitment of any Lender, or postpone the Maturity Date, without the written consent of such Lender.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 23624,
+          "char_end": 24034,
+          "parent_id": "credit-110"
+        },
+        {
+          "id": "credit-112",
+          "raw_text": "Section 10.02 Notices",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 24036,
+          "char_end": 24057,
+          "parent_id": "credit-109"
+        },
+        {
+          "id": "credit-113",
+          "raw_text": "All notices and other communications provided for herein shall be in writing and shall be delivered by hand or overnight courier service, mailed by certified or registered mail or sent by electronic mail to the address specified for the applicable party on its signature page hereto.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 24059,
+          "char_end": 24342,
+          "parent_id": "credit-112"
+        },
+        {
+          "id": "credit-114",
+          "raw_text": "Section 10.14 Governing Law; Jurisdiction",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 24344,
+          "char_end": 24385,
+          "parent_id": "credit-109"
+        },
+        {
+          "id": "credit-115",
+          "raw_text": "This Agreement shall be governed by, and construed in accordance with, the law of the State of New York. The Borrower irrevocably and unconditionally submits, for itself and its property, to the exclusive jurisdiction of the courts of the State of New York sitting in New York County and of the United States District Court of the Southern District of New York.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 24387,
+          "char_end": 24748,
+          "parent_id": "credit-114"
+        },
+        {
+          "id": "credit-116",
+          "raw_text": "Section 10.15 Waiver of Jury Trial",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 24750,
+          "char_end": 24784,
+          "parent_id": "credit-109"
+        },
+        {
+          "id": "credit-117",
+          "raw_text": "Each party hereto hereby irrevocably waives, to the fullest extent permitted by applicable law, any right it may have to a trial by jury in any legal proceeding directly or indirectly arising out of or relating to this Agreement or the transactions contemplated hereby.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 24786,
+          "char_end": 25055,
+          "parent_id": "credit-116"
+        },
+        {
+          "id": "credit-118",
+          "raw_text": "SCHEDULE 1.01 PRICING GRID",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 25057,
+          "char_end": 25083,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-119",
+          "raw_text": "Pricing Level | Consolidated Total Leverage Ratio | Term SOFR Loans | Base Rate Loans | Commitment Fee Rate\nI | Less than 2.00 to 1.00 | 1.500% | 0.500% | 0.200%\nII | Greater than or equal to 2.00 to 1.00 but less than 3.00 to 1.00 | 1.750% | 0.750% | 0.250%\nIII | Greater than or equal to 3.00 to 1.00 but less than 3.75 to 1.00 | 2.125% | 1.125% | 0.300%\nIV | Greater than or equal to 3.75 to 1.00 | 2.500% | 1.500% | 0.375%",
+          "structural": true,
+          "label": "Table",
+          "char_start": 25085,
+          "char_end": 25511,
+          "parent_id": "credit-118"
+        },
+        {
+          "id": "credit-120",
+          "raw_text": "SCHEDULE 2.01 COMMITMENTS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 25513,
+          "char_end": 25538,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-121",
+          "raw_text": "Lender | Commitment\nNorthgate Bank, N.A. | $90,000,000\nCalder Valley Trust Company | $70,000,000\nFirst Pinnacle Savings Bank | $50,000,000\nWexford Commercial Bank | $40,000,000\nTotal | $250,000,000",
+          "structural": true,
+          "label": "Table",
+          "char_start": 25540,
+          "char_end": 25737,
+          "parent_id": "credit-120"
+        },
+        {
+          "id": "credit-122",
+          "raw_text": "SCHEDULE 6.02 COMPLIANCE CERTIFICATE SUMMARY",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 25739,
+          "char_end": 25783,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-123",
+          "raw_text": "The following summarizes the Compliance Certificate delivered by the Borrower on November 12, 2024 in respect of the fiscal quarter ended September 30, 2024, which fiscal quarter comprised 92 days.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 25785,
+          "char_end": 25982,
+          "parent_id": "credit-122"
+        },
+        {
+          "id": "credit-124",
+          "raw_text": "Item | Amount\nConsolidated Total Debt as of September 30, 2024 | $412,500,000\nConsolidated EBITDA for the Measurement Period ended September 30, 2024 | $125,000,000\nConsolidated Interest Charges for the Measurement Period ended September 30, 2024 | $31,250,000\nAverage daily Total Outstandings for the fiscal quarter ended September 30, 2024 | $130,000,000",
+          "structural": true,
+          "label": "Table",
+          "char_start": 25984,
+          "char_end": 26340,
+          "parent_id": "credit-122"
+        },
+        {
+          "id": "credit-125",
+          "raw_text": "SCHEDULE 7.05 SPECIFIED DISPOSITIONS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 26342,
+          "char_end": 26378,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-126",
+          "raw_text": "Each of the following transactions is a Disposition permitted under Section 7.05(c). Amounts are stated as received or incurred by the Borrower and its Subsidiaries.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 26380,
+          "char_end": 26545,
+          "parent_id": "credit-125"
+        },
+        {
+          "id": "credit-127",
+          "raw_text": "Disposition | Date | Gross Cash Proceeds | Transaction Costs | Taxes Payable | Secured Indebtedness Repaid\nDayton Terminal Disposition | December 2, 2024 | $18,400,000 | $650,000 | $2,150,000 | $3,600,000\nReno Fleet Disposition | January 20, 2025 | $6,250,000 | $180,000 | $940,000 | $0",
+          "structural": true,
+          "label": "Table",
+          "char_start": 26547,
+          "char_end": 26833,
+          "parent_id": "credit-125"
+        },
+        {
+          "id": "credit-128",
+          "raw_text": "SCHEDULE 7.11 MINIMUM CONSOLIDATED INTEREST COVERAGE RATIO",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 26835,
+          "char_end": 26893,
+          "parent_id": "credit-001"
+        },
+        {
+          "id": "credit-129",
+          "raw_text": "Period in Which Fiscal Quarter Ends | Minimum Consolidated Interest Coverage Ratio\nClosing Date through December 31, 2024 | 3.00 to 1.00\nJanuary 1, 2025 through December 31, 2025 | 3.25 to 1.00\nJanuary 1, 2026 and thereafter | 3.50 to 1.00",
+          "structural": true,
+          "label": "Table",
+          "char_start": 26895,
+          "char_end": 27134,
+          "parent_id": "credit-128"
+        }
+      ]
+    },
+    {
+      "id": "doc-services-agreement",
+      "title": "Orchard Ledger / Kestrel Master Services Agreement",
+      "file_type": "text/plain",
+      "corpus_ids": [
+        "corpus-multihop"
+      ],
+      "text": "MASTER SERVICES AGREEMENT\n\nThis Master Services Agreement (this \"Agreement\") is made as of July 1, 2023 (the \"Effective Date\") between ORCHARD LEDGER SOFTWARE LTD, a company incorporated in England and Wales (\"Provider\"), and KESTREL REGIONAL HEALTH COOPERATIVE, a cooperative organized under the laws of the State of Oregon (\"Customer\").\n\n1. DEFINITIONS\n\nIn this Agreement the following terms have the meanings given below.\n\n\"Adjustment Percentage\" means, for any Contract Year after the first, the lesser of (a) the CPI Change published for the twelve months ended on the May 31 preceding the first day of that Contract Year, as recorded in Part 2 of Schedule B, and (b) 3.0%.\n\n\"Annual Fees\" means the Monthly Fees in effect at the time the relevant claim arose, multiplied by twelve (12).\n\n\"Contract Year\" means each consecutive period of twelve months beginning on the Effective Date or an anniversary of the Effective Date.\n\n\"Credit Cap\" means, for any calendar month, fifteen percent (15%) of the Monthly Fees for that month.\n\n\"Customer Data\" means all data submitted to the Services by or on behalf of Customer.\n\n\"Early Termination Fee\" means the amount calculated under Section 9.4.\n\n\"Initial Term\" means the period of thirty-six (36) months beginning on the Effective Date.\n\n\"Liability Cap\" means an amount equal to one hundred fifty percent (150%) of the Annual Fees.\n\n\"Monthly Fees\" means the monthly recurring fees for the Service Tier selected in the Order Form, as set out in Part 1 of Schedule B and as adjusted under Section 4.3.\n\n\"Monthly Uptime Percentage\" means the total minutes in a calendar month less the minutes of Unscheduled Downtime in that month, divided by the total minutes in that month, expressed as a percentage.\n\n\"Order Form\" means the order form set out in Schedule A.\n\n\"Service Credit\" means, for any calendar month, the percentage of the Monthly Fees determined under Schedule C by reference to the Monthly Uptime Percentage for that month, subject to Section 5.3.\n\n\"Service Tier\" means the Standard, Professional or Enterprise package of Services described in Schedule B.\n\n\"Services\" means the hosted ledger and reconciliation services described in the Order Form.\n\n\"Unscheduled Downtime\" means any period during which the Services are unavailable to Customer, other than scheduled maintenance notified at least five days in advance.\n\n\"Wind-Down Percentage\" means the percentage set out in Schedule E for the Contract Year in which the effective date of termination falls.\n\n2. SERVICES\n\n2.1 Provider shall provide the Services to Customer for the Service Tier selected in the Order Form throughout the Initial Term and any renewal term.\n\n2.2 Provider may update the Services from time to time, provided that no update materially reduces the functionality of the Services.\n\n2.3 Any professional services requested by Customer that are outside the scope of the Order Form shall be performed at Provider's then-current rates under a separate statement of work signed by both parties.\n\n3. CUSTOMER OBLIGATIONS\n\n3.1 Customer shall use the Services only for its internal business purposes and in accordance with the documentation.\n\n3.2 Customer is responsible for the accuracy and legality of the Customer Data and for maintaining the confidentiality of its user credentials.\n\n4. FEES AND PAYMENT\n\n4.1 Customer shall pay the Monthly Fees monthly in advance, together with the one-time implementation fee stated in Part 1 of Schedule B, which is due on the Effective Date.\n\n4.2 Invoices are payable within thirty (30) days of receipt. Overdue amounts bear interest at 1.0% per month.\n\n4.3 On the first day of each Contract Year after the first, the Monthly Fees shall increase by the Adjustment Percentage, applied to the Monthly Fees in effect immediately before that day.\n\n5. SERVICE LEVELS\n\n5.1 Provider shall use commercially reasonable efforts to make the Services available with a Monthly Uptime Percentage of at least 99.9%.\n\n5.2 If the Monthly Uptime Percentage for a calendar month falls below 99.9%, Customer is entitled to the Service Credit for that month, which Provider shall apply against the next invoice.\n\n5.3 The Service Credit for any calendar month shall not exceed the Credit Cap. Service Credits are Customer's sole and exclusive remedy for any failure to meet the service level in Section 5.1.\n\n5.4 Provider shall deliver a service level report within ten days after the end of each calendar quarter. The report for the first calendar quarter of 2024 is set out in Schedule D.\n\n6. CONFIDENTIALITY\n\n6.1 Each party shall keep confidential all non-public information disclosed by the other party and shall use it only to perform its obligations or exercise its rights under this Agreement.\n\n6.2 The obligations in this Section 6 survive for five (5) years after termination or expiry of this Agreement.\n\n7. DATA PROTECTION\n\n7.1 Provider shall process Customer Data only on Customer's documented instructions and shall implement appropriate technical and organizational measures to protect it.\n\n7.2 Provider shall notify Customer without undue delay, and in any event within seventy-two (72) hours, after becoming aware of a breach of security affecting Customer Data.\n\n8. LIMITATION OF LIABILITY\n\n8.1 Neither party is liable for any indirect, special or consequential loss, or for loss of profits, revenue or goodwill.\n\n8.2 Subject to Section 8.3, each party's total aggregate liability arising out of or in connection with this Agreement, whether in contract, tort or otherwise, shall not exceed the Liability Cap.\n\n8.3 Nothing in this Agreement limits liability for fraud, for death or personal injury caused by negligence, or for Customer's obligation to pay the fees.\n\n9. TERM AND TERMINATION\n\n9.1 This Agreement begins on the Effective Date and continues for the Initial Term, after which it renews for successive periods of twelve months unless either party gives at least ninety (90) days' written notice of non-renewal.\n\n9.2 Either party may terminate this Agreement immediately by written notice if the other party commits a material breach that is not remedied within thirty (30) days after notice.\n\n9.3 Customer may terminate this Agreement for convenience at any time during the Initial Term by giving sixty (60) days' written notice and paying the Early Termination Fee.\n\n9.4 The Early Termination Fee is equal to the Wind-Down Percentage multiplied by the Monthly Fees in effect on the effective date of termination, multiplied by the number of full calendar months remaining in the Initial Term after the effective date of termination.\n\n10. GENERAL\n\n10.1 This Agreement is governed by the laws of the State of Oregon, and the parties submit to the exclusive jurisdiction of the state and federal courts located in Multnomah County, Oregon.\n\n10.2 Neither party may assign this Agreement without the prior written consent of the other party, such consent not to be unreasonably withheld.\n\n10.3 This Agreement, including its Schedules, is the entire agreement between the parties concerning its subject matter.\n\nSCHEDULE A ORDER FORM\n\nCustomer: Kestrel Regional Health Cooperative. Services: hosted ledger and reconciliation services. Service Tier selected: Enterprise. Number of authorized users: 400. Billing contact: accounts payable department of Customer.\n\nSCHEDULE B FEES\n\nPart 1. Monthly recurring fees and implementation fee by Service Tier.\n\nService Tier | Monthly Fees | Authorized Users Included | One-Time Implementation Fee\nStandard | $12,500 | 50 | $15,000\nProfessional | $27,000 | 150 | $35,000\nEnterprise | $48,000 | 500 | $60,000\n\nPart 2. CPI Change recorded for the purposes of the Adjustment Percentage.\n\nTwelve Months Ended | CPI Change\nMay 31, 2024 | 3.4%\nMay 31, 2025 | 2.6%\n\nSCHEDULE C SERVICE CREDITS\n\nMonthly Uptime Percentage | Service Credit (Percentage of Monthly Fees)\n99.9% or higher | 0%\nAt least 99.5% but less than 99.9% | 5%\nAt least 99.0% but less than 99.5% | 10%\nAt least 95.0% but less than 99.0% | 25%\nLess than 95.0% | 50%\n\nSCHEDULE D SERVICE LEVEL REPORT FOR THE FIRST CALENDAR QUARTER OF 2024\n\nCalendar Month | Unscheduled Downtime (Minutes) | Monthly Uptime Percentage\nJanuary 2024 | 22 | 99.95%\nFebruary 2024 | 159 | 99.62%\nMarch 2024 | 625 | 98.60%\n\nSCHEDULE E WIND-DOWN PERCENTAGES\n\nContract Year in Which Termination Takes Effect | Wind-Down Percentage\nFirst Contract Year | 75%\nSecond Contract Year | 50%\nThird Contract Year | 25%\n",
+      "annotations": [
+        {
+          "id": "msa-001",
+          "raw_text": "MASTER SERVICES AGREEMENT",
+          "structural": true,
+          "label": "Title",
+          "char_start": 0,
+          "char_end": 25
+        },
+        {
+          "id": "msa-002",
+          "raw_text": "This Master Services Agreement (this \"Agreement\") is made as of July 1, 2023 (the \"Effective Date\") between ORCHARD LEDGER SOFTWARE LTD, a company incorporated in England and Wales (\"Provider\"), and KESTREL REGIONAL HEALTH COOPERATIVE, a cooperative organized under the laws of the State of Oregon (\"Customer\").",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 27,
+          "char_end": 338,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-003",
+          "raw_text": "1. DEFINITIONS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 340,
+          "char_end": 354,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-004",
+          "raw_text": "In this Agreement the following terms have the meanings given below.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 356,
+          "char_end": 424,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-005",
+          "raw_text": "\"Adjustment Percentage\" means, for any Contract Year after the first, the lesser of (a) the CPI Change published for the twelve months ended on the May 31 preceding the first day of that Contract Year, as recorded in Part 2 of Schedule B, and (b) 3.0%.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 426,
+          "char_end": 678,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-006",
+          "raw_text": "\"Annual Fees\" means the Monthly Fees in effect at the time the relevant claim arose, multiplied by twelve (12).",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 680,
+          "char_end": 791,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-007",
+          "raw_text": "\"Contract Year\" means each consecutive period of twelve months beginning on the Effective Date or an anniversary of the Effective Date.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 793,
+          "char_end": 928,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-008",
+          "raw_text": "\"Credit Cap\" means, for any calendar month, fifteen percent (15%) of the Monthly Fees for that month.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 930,
+          "char_end": 1031,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-009",
+          "raw_text": "\"Customer Data\" means all data submitted to the Services by or on behalf of Customer.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1033,
+          "char_end": 1118,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-010",
+          "raw_text": "\"Early Termination Fee\" means the amount calculated under Section 9.4.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1120,
+          "char_end": 1190,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-011",
+          "raw_text": "\"Initial Term\" means the period of thirty-six (36) months beginning on the Effective Date.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1192,
+          "char_end": 1282,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-012",
+          "raw_text": "\"Liability Cap\" means an amount equal to one hundred fifty percent (150%) of the Annual Fees.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1284,
+          "char_end": 1377,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-013",
+          "raw_text": "\"Monthly Fees\" means the monthly recurring fees for the Service Tier selected in the Order Form, as set out in Part 1 of Schedule B and as adjusted under Section 4.3.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1379,
+          "char_end": 1545,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-014",
+          "raw_text": "\"Monthly Uptime Percentage\" means the total minutes in a calendar month less the minutes of Unscheduled Downtime in that month, divided by the total minutes in that month, expressed as a percentage.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1547,
+          "char_end": 1745,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-015",
+          "raw_text": "\"Order Form\" means the order form set out in Schedule A.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1747,
+          "char_end": 1803,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-016",
+          "raw_text": "\"Service Credit\" means, for any calendar month, the percentage of the Monthly Fees determined under Schedule C by reference to the Monthly Uptime Percentage for that month, subject to Section 5.3.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1805,
+          "char_end": 2001,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-017",
+          "raw_text": "\"Service Tier\" means the Standard, Professional or Enterprise package of Services described in Schedule B.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2003,
+          "char_end": 2109,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-018",
+          "raw_text": "\"Services\" means the hosted ledger and reconciliation services described in the Order Form.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2111,
+          "char_end": 2202,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-019",
+          "raw_text": "\"Unscheduled Downtime\" means any period during which the Services are unavailable to Customer, other than scheduled maintenance notified at least five days in advance.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2204,
+          "char_end": 2371,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-020",
+          "raw_text": "\"Wind-Down Percentage\" means the percentage set out in Schedule E for the Contract Year in which the effective date of termination falls.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2373,
+          "char_end": 2510,
+          "parent_id": "msa-003"
+        },
+        {
+          "id": "msa-021",
+          "raw_text": "2. SERVICES",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 2512,
+          "char_end": 2523,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-022",
+          "raw_text": "2.1 Provider shall provide the Services to Customer for the Service Tier selected in the Order Form throughout the Initial Term and any renewal term.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2525,
+          "char_end": 2674,
+          "parent_id": "msa-021"
+        },
+        {
+          "id": "msa-023",
+          "raw_text": "2.2 Provider may update the Services from time to time, provided that no update materially reduces the functionality of the Services.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2676,
+          "char_end": 2809,
+          "parent_id": "msa-021"
+        },
+        {
+          "id": "msa-024",
+          "raw_text": "2.3 Any professional services requested by Customer that are outside the scope of the Order Form shall be performed at Provider's then-current rates under a separate statement of work signed by both parties.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2811,
+          "char_end": 3018,
+          "parent_id": "msa-021"
+        },
+        {
+          "id": "msa-025",
+          "raw_text": "3. CUSTOMER OBLIGATIONS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 3020,
+          "char_end": 3043,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-026",
+          "raw_text": "3.1 Customer shall use the Services only for its internal business purposes and in accordance with the documentation.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3045,
+          "char_end": 3162,
+          "parent_id": "msa-025"
+        },
+        {
+          "id": "msa-027",
+          "raw_text": "3.2 Customer is responsible for the accuracy and legality of the Customer Data and for maintaining the confidentiality of its user credentials.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3164,
+          "char_end": 3307,
+          "parent_id": "msa-025"
+        },
+        {
+          "id": "msa-028",
+          "raw_text": "4. FEES AND PAYMENT",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 3309,
+          "char_end": 3328,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-029",
+          "raw_text": "4.1 Customer shall pay the Monthly Fees monthly in advance, together with the one-time implementation fee stated in Part 1 of Schedule B, which is due on the Effective Date.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3330,
+          "char_end": 3503,
+          "parent_id": "msa-028"
+        },
+        {
+          "id": "msa-030",
+          "raw_text": "4.2 Invoices are payable within thirty (30) days of receipt. Overdue amounts bear interest at 1.0% per month.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3505,
+          "char_end": 3614,
+          "parent_id": "msa-028"
+        },
+        {
+          "id": "msa-031",
+          "raw_text": "4.3 On the first day of each Contract Year after the first, the Monthly Fees shall increase by the Adjustment Percentage, applied to the Monthly Fees in effect immediately before that day.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3616,
+          "char_end": 3804,
+          "parent_id": "msa-028"
+        },
+        {
+          "id": "msa-032",
+          "raw_text": "5. SERVICE LEVELS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 3806,
+          "char_end": 3823,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-033",
+          "raw_text": "5.1 Provider shall use commercially reasonable efforts to make the Services available with a Monthly Uptime Percentage of at least 99.9%.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3825,
+          "char_end": 3962,
+          "parent_id": "msa-032"
+        },
+        {
+          "id": "msa-034",
+          "raw_text": "5.2 If the Monthly Uptime Percentage for a calendar month falls below 99.9%, Customer is entitled to the Service Credit for that month, which Provider shall apply against the next invoice.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3964,
+          "char_end": 4152,
+          "parent_id": "msa-032"
+        },
+        {
+          "id": "msa-035",
+          "raw_text": "5.3 The Service Credit for any calendar month shall not exceed the Credit Cap. Service Credits are Customer's sole and exclusive remedy for any failure to meet the service level in Section 5.1.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4154,
+          "char_end": 4347,
+          "parent_id": "msa-032"
+        },
+        {
+          "id": "msa-036",
+          "raw_text": "5.4 Provider shall deliver a service level report within ten days after the end of each calendar quarter. The report for the first calendar quarter of 2024 is set out in Schedule D.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4349,
+          "char_end": 4530,
+          "parent_id": "msa-032"
+        },
+        {
+          "id": "msa-037",
+          "raw_text": "6. CONFIDENTIALITY",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 4532,
+          "char_end": 4550,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-038",
+          "raw_text": "6.1 Each party shall keep confidential all non-public information disclosed by the other party and shall use it only to perform its obligations or exercise its rights under this Agreement.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4552,
+          "char_end": 4740,
+          "parent_id": "msa-037"
+        },
+        {
+          "id": "msa-039",
+          "raw_text": "6.2 The obligations in this Section 6 survive for five (5) years after termination or expiry of this Agreement.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4742,
+          "char_end": 4853,
+          "parent_id": "msa-037"
+        },
+        {
+          "id": "msa-040",
+          "raw_text": "7. DATA PROTECTION",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 4855,
+          "char_end": 4873,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-041",
+          "raw_text": "7.1 Provider shall process Customer Data only on Customer's documented instructions and shall implement appropriate technical and organizational measures to protect it.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4875,
+          "char_end": 5043,
+          "parent_id": "msa-040"
+        },
+        {
+          "id": "msa-042",
+          "raw_text": "7.2 Provider shall notify Customer without undue delay, and in any event within seventy-two (72) hours, after becoming aware of a breach of security affecting Customer Data.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5045,
+          "char_end": 5218,
+          "parent_id": "msa-040"
+        },
+        {
+          "id": "msa-043",
+          "raw_text": "8. LIMITATION OF LIABILITY",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 5220,
+          "char_end": 5246,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-044",
+          "raw_text": "8.1 Neither party is liable for any indirect, special or consequential loss, or for loss of profits, revenue or goodwill.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5248,
+          "char_end": 5369,
+          "parent_id": "msa-043"
+        },
+        {
+          "id": "msa-045",
+          "raw_text": "8.2 Subject to Section 8.3, each party's total aggregate liability arising out of or in connection with this Agreement, whether in contract, tort or otherwise, shall not exceed the Liability Cap.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5371,
+          "char_end": 5566,
+          "parent_id": "msa-043"
+        },
+        {
+          "id": "msa-046",
+          "raw_text": "8.3 Nothing in this Agreement limits liability for fraud, for death or personal injury caused by negligence, or for Customer's obligation to pay the fees.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5568,
+          "char_end": 5722,
+          "parent_id": "msa-043"
+        },
+        {
+          "id": "msa-047",
+          "raw_text": "9. TERM AND TERMINATION",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 5724,
+          "char_end": 5747,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-048",
+          "raw_text": "9.1 This Agreement begins on the Effective Date and continues for the Initial Term, after which it renews for successive periods of twelve months unless either party gives at least ninety (90) days' written notice of non-renewal.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5749,
+          "char_end": 5978,
+          "parent_id": "msa-047"
+        },
+        {
+          "id": "msa-049",
+          "raw_text": "9.2 Either party may terminate this Agreement immediately by written notice if the other party commits a material breach that is not remedied within thirty (30) days after notice.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5980,
+          "char_end": 6159,
+          "parent_id": "msa-047"
+        },
+        {
+          "id": "msa-050",
+          "raw_text": "9.3 Customer may terminate this Agreement for convenience at any time during the Initial Term by giving sixty (60) days' written notice and paying the Early Termination Fee.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 6161,
+          "char_end": 6334,
+          "parent_id": "msa-047"
+        },
+        {
+          "id": "msa-051",
+          "raw_text": "9.4 The Early Termination Fee is equal to the Wind-Down Percentage multiplied by the Monthly Fees in effect on the effective date of termination, multiplied by the number of full calendar months remaining in the Initial Term after the effective date of termination.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 6336,
+          "char_end": 6601,
+          "parent_id": "msa-047"
+        },
+        {
+          "id": "msa-052",
+          "raw_text": "10. GENERAL",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 6603,
+          "char_end": 6614,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-053",
+          "raw_text": "10.1 This Agreement is governed by the laws of the State of Oregon, and the parties submit to the exclusive jurisdiction of the state and federal courts located in Multnomah County, Oregon.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 6616,
+          "char_end": 6805,
+          "parent_id": "msa-052"
+        },
+        {
+          "id": "msa-054",
+          "raw_text": "10.2 Neither party may assign this Agreement without the prior written consent of the other party, such consent not to be unreasonably withheld.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 6807,
+          "char_end": 6951,
+          "parent_id": "msa-052"
+        },
+        {
+          "id": "msa-055",
+          "raw_text": "10.3 This Agreement, including its Schedules, is the entire agreement between the parties concerning its subject matter.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 6953,
+          "char_end": 7073,
+          "parent_id": "msa-052"
+        },
+        {
+          "id": "msa-056",
+          "raw_text": "SCHEDULE A ORDER FORM",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 7075,
+          "char_end": 7096,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-057",
+          "raw_text": "Customer: Kestrel Regional Health Cooperative. Services: hosted ledger and reconciliation services. Service Tier selected: Enterprise. Number of authorized users: 400. Billing contact: accounts payable department of Customer.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 7098,
+          "char_end": 7323,
+          "parent_id": "msa-056"
+        },
+        {
+          "id": "msa-058",
+          "raw_text": "SCHEDULE B FEES",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 7325,
+          "char_end": 7340,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-059",
+          "raw_text": "Part 1. Monthly recurring fees and implementation fee by Service Tier.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 7342,
+          "char_end": 7412,
+          "parent_id": "msa-058"
+        },
+        {
+          "id": "msa-060",
+          "raw_text": "Service Tier | Monthly Fees | Authorized Users Included | One-Time Implementation Fee\nStandard | $12,500 | 50 | $15,000\nProfessional | $27,000 | 150 | $35,000\nEnterprise | $48,000 | 500 | $60,000",
+          "structural": true,
+          "label": "Table",
+          "char_start": 7414,
+          "char_end": 7609,
+          "parent_id": "msa-058"
+        },
+        {
+          "id": "msa-061",
+          "raw_text": "Part 2. CPI Change recorded for the purposes of the Adjustment Percentage.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 7611,
+          "char_end": 7685,
+          "parent_id": "msa-058"
+        },
+        {
+          "id": "msa-062",
+          "raw_text": "Twelve Months Ended | CPI Change\nMay 31, 2024 | 3.4%\nMay 31, 2025 | 2.6%",
+          "structural": true,
+          "label": "Table",
+          "char_start": 7687,
+          "char_end": 7759,
+          "parent_id": "msa-058"
+        },
+        {
+          "id": "msa-063",
+          "raw_text": "SCHEDULE C SERVICE CREDITS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 7761,
+          "char_end": 7787,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-064",
+          "raw_text": "Monthly Uptime Percentage | Service Credit (Percentage of Monthly Fees)\n99.9% or higher | 0%\nAt least 99.5% but less than 99.9% | 5%\nAt least 99.0% but less than 99.5% | 10%\nAt least 95.0% but less than 99.0% | 25%\nLess than 95.0% | 50%",
+          "structural": true,
+          "label": "Table",
+          "char_start": 7789,
+          "char_end": 8025,
+          "parent_id": "msa-063"
+        },
+        {
+          "id": "msa-065",
+          "raw_text": "SCHEDULE D SERVICE LEVEL REPORT FOR THE FIRST CALENDAR QUARTER OF 2024",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 8027,
+          "char_end": 8097,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-066",
+          "raw_text": "Calendar Month | Unscheduled Downtime (Minutes) | Monthly Uptime Percentage\nJanuary 2024 | 22 | 99.95%\nFebruary 2024 | 159 | 99.62%\nMarch 2024 | 625 | 98.60%",
+          "structural": true,
+          "label": "Table",
+          "char_start": 8099,
+          "char_end": 8256,
+          "parent_id": "msa-065"
+        },
+        {
+          "id": "msa-067",
+          "raw_text": "SCHEDULE E WIND-DOWN PERCENTAGES",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 8258,
+          "char_end": 8290,
+          "parent_id": "msa-001"
+        },
+        {
+          "id": "msa-068",
+          "raw_text": "Contract Year in Which Termination Takes Effect | Wind-Down Percentage\nFirst Contract Year | 75%\nSecond Contract Year | 50%\nThird Contract Year | 25%",
+          "structural": true,
+          "label": "Table",
+          "char_start": 8292,
+          "char_end": 8441,
+          "parent_id": "msa-067"
+        }
+      ]
+    },
+    {
+      "id": "doc-office-lease",
+      "title": "Meridian Wharf / Tallow & Finch Office Lease",
+      "file_type": "text/plain",
+      "corpus_ids": [
+        "corpus-multihop"
+      ],
+      "text": "OFFICE LEASE\n\nThis Office Lease (this \"Lease\") is made as of November 9, 2022 between MERIDIAN WHARF PROPERTIES LLC, a Washington limited liability company (\"Landlord\"), and TALLOW & FINCH DESIGN STUDIO, INC., a Washington corporation (\"Tenant\").\n\n1. BASIC LEASE PROVISIONS\n\n1.1 Building. The office building located at 400 Quay Street, Tacoma, Washington (the \"Building\").\n\n1.2 Premises. Suite 600 on the sixth floor of the Building (the \"Premises\").\n\n1.3 Rentable Area of the Premises. 12,500 rentable square feet.\n\n1.4 Rentable Area of the Building. 100,000 rentable square feet.\n\n1.5 Commencement Date. February 1, 2023.\n\n1.6 Term. Five (5) Lease Years beginning on the Commencement Date.\n\n1.7 Base Year. The calendar year 2023.\n\n1.8 Permitted Use. General office use and design studio use, and no other use.\n\n2. DEFINITIONS\n\n\"Additional Rent\" means all amounts payable by Tenant under this Lease other than Base Rent, including Tenant's share of the Operating Expense Excess.\n\n\"Annual Rate\" means, for any Lease Year, the rate per rentable square foot set out for that Lease Year in Schedule 1.\n\n\"Base Rent\" means, for any Lease Year, the annual amount obtained by multiplying the Rentable Area of the Premises by the Annual Rate for that Lease Year.\n\n\"Holdover Rent\" means, for each month of any holdover, one hundred fifty percent (150%) of the Monthly Base Rent in effect during the final Lease Year of the Term.\n\n\"Lease Year\" means each consecutive period of twelve months beginning on the Commencement Date or an anniversary of the Commencement Date.\n\n\"Monthly Base Rent\" means, for any Lease Year, one-twelfth (1/12) of the Base Rent for that Lease Year.\n\n\"Operating Expenses\" means all costs incurred by Landlord in operating, maintaining and repairing the Building, as reported in the annual statements summarized in Schedule 2.\n\n\"Operating Expense Excess\" means, for any calendar year after the Base Year, the amount by which Operating Expenses for that calendar year exceed Operating Expenses for the Base Year.\n\n\"Permitted Transferee\" means (a) any entity that controls, is controlled by or is under common control with Tenant, or (b) any entity that acquires all or substantially all of the assets of Tenant, in each case having a net worth at least equal to that of Tenant on the date of this Lease.\n\n\"Security Deposit\" means an amount equal to three (3) installments of Monthly Base Rent calculated at the Annual Rate for the first Lease Year.\n\n\"Tenant's Proportionate Share\" means the Rentable Area of the Premises divided by the Rentable Area of the Building, expressed as a percentage.\n\n3. TERM AND POSSESSION\n\n3.1 Landlord leases the Premises to Tenant, and Tenant leases the Premises from Landlord, for the Term stated in Section 1.6.\n\n3.2 Tenant accepts the Premises in their condition on the Commencement Date, subject to Landlord's completion of the work described in the work letter delivered on the date of this Lease.\n\n4. BASE RENT\n\n4.1 Tenant shall pay Base Rent to Landlord in equal installments of Monthly Base Rent, in advance on the first day of each calendar month, without demand, deduction or set-off.\n\n4.2 If any installment of Base Rent is not received within five (5) days after its due date, Tenant shall pay a late charge equal to four percent (4%) of the overdue amount.\n\n5. OPERATING EXPENSES\n\n5.1 For each calendar year after the Base Year, Tenant shall pay to Landlord, as Additional Rent, Tenant's Proportionate Share of the Operating Expense Excess for that calendar year.\n\n5.2 Notwithstanding Section 5.1, the amount payable by Tenant under Section 5.1 for any calendar year shall not exceed two hundred percent (200%) of the amount payable by Tenant under Section 5.1 for the immediately preceding calendar year; this limitation does not apply to the first calendar year after the Base Year.\n\n5.3 Landlord shall deliver a statement of Operating Expenses within one hundred twenty (120) days after the end of each calendar year. Tenant may audit Landlord's records once in any calendar year upon thirty (30) days' notice.\n\n6. SECURITY DEPOSIT\n\n6.1 On signing this Lease, Tenant shall deposit the Security Deposit with Landlord as security for the performance of Tenant's obligations.\n\n6.2 Landlord shall return the Security Deposit, less any amounts properly applied, within thirty (30) days after the expiry of the Term and Tenant's surrender of the Premises.\n\n7. USE AND COMPLIANCE\n\n7.1 Tenant shall use the Premises only for the Permitted Use and shall comply with all laws applicable to its use of the Premises.\n\n7.2 Tenant shall not make any structural alterations to the Premises without Landlord's prior written consent.\n\n8. MAINTENANCE AND REPAIRS\n\n8.1 Landlord shall maintain the structure, roof, common areas and building systems of the Building in good order and repair.\n\n8.2 Tenant shall keep the interior of the Premises in good condition, ordinary wear and tear and casualty excepted.\n\n9. INSURANCE\n\n9.1 Tenant shall maintain commercial general liability insurance with a limit of not less than $2,000,000 per occurrence, naming Landlord as an additional insured.\n\n9.2 Landlord shall maintain property insurance covering the Building for its full replacement cost.\n\n10. DEFAULT\n\n10.1 Tenant is in default if it fails to pay any installment of Base Rent or Additional Rent within ten (10) days after written notice, or fails to perform any other obligation within thirty (30) days after written notice.\n\n10.2 Upon a default by Tenant, Landlord may terminate this Lease, re-enter the Premises and recover all damages permitted by law.\n\n11. ASSIGNMENT AND SUBLETTING\n\n11.1 Except as provided in Section 11.3, Tenant shall not assign this Lease or sublet all or any part of the Premises without the prior written consent of Landlord, which shall not be unreasonably withheld, conditioned or delayed.\n\n11.2 Any assignment or sublease made without the consent required by Section 11.1 is void.\n\n11.3 Tenant may, without Landlord's consent but upon at least fifteen (15) days' prior written notice to Landlord, assign this Lease or sublet the Premises to a Permitted Transferee, provided that Tenant remains liable for all of its obligations under this Lease.\n\n12. HOLDING OVER\n\n12.1 If Tenant remains in possession of the Premises after the expiry of the Term without Landlord's written consent, Tenant shall be a tenant at sufferance and shall pay Holdover Rent for each month or partial month of the holdover.\n\n13. GENERAL PROVISIONS\n\n13.1 This Lease is governed by the laws of the State of Washington.\n\n13.2 All notices under this Lease shall be in writing and delivered by hand or by a nationally recognized overnight courier to the addresses stated on the signature page.\n\n13.3 This Lease contains the entire agreement between the parties regarding the Premises.\n\nSCHEDULE 1 BASE RENT SCHEDULE\n\nLease Year | Annual Rate per Rentable Square Foot\n1 | $32.00\n2 | $33.00\n3 | $34.50\n4 | $35.50\n5 | $36.75\n\nSCHEDULE 2 OPERATING EXPENSE STATEMENTS\n\nCalendar Year | Operating Expenses\n2023 | $1,300,000\n2024 | $1,372,000\n2025 | $1,460,000\n2026 | $1,512,000\n",
+      "annotations": [
+        {
+          "id": "lease-001",
+          "raw_text": "OFFICE LEASE",
+          "structural": true,
+          "label": "Title",
+          "char_start": 0,
+          "char_end": 12
+        },
+        {
+          "id": "lease-002",
+          "raw_text": "This Office Lease (this \"Lease\") is made as of November 9, 2022 between MERIDIAN WHARF PROPERTIES LLC, a Washington limited liability company (\"Landlord\"), and TALLOW & FINCH DESIGN STUDIO, INC., a Washington corporation (\"Tenant\").",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 14,
+          "char_end": 246,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-003",
+          "raw_text": "1. BASIC LEASE PROVISIONS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 248,
+          "char_end": 273,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-004",
+          "raw_text": "1.1 Building. The office building located at 400 Quay Street, Tacoma, Washington (the \"Building\").",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 275,
+          "char_end": 373,
+          "parent_id": "lease-003"
+        },
+        {
+          "id": "lease-005",
+          "raw_text": "1.2 Premises. Suite 600 on the sixth floor of the Building (the \"Premises\").",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 375,
+          "char_end": 451,
+          "parent_id": "lease-003"
+        },
+        {
+          "id": "lease-006",
+          "raw_text": "1.3 Rentable Area of the Premises. 12,500 rentable square feet.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 453,
+          "char_end": 516,
+          "parent_id": "lease-003"
+        },
+        {
+          "id": "lease-007",
+          "raw_text": "1.4 Rentable Area of the Building. 100,000 rentable square feet.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 518,
+          "char_end": 582,
+          "parent_id": "lease-003"
+        },
+        {
+          "id": "lease-008",
+          "raw_text": "1.5 Commencement Date. February 1, 2023.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 584,
+          "char_end": 624,
+          "parent_id": "lease-003"
+        },
+        {
+          "id": "lease-009",
+          "raw_text": "1.6 Term. Five (5) Lease Years beginning on the Commencement Date.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 626,
+          "char_end": 692,
+          "parent_id": "lease-003"
+        },
+        {
+          "id": "lease-010",
+          "raw_text": "1.7 Base Year. The calendar year 2023.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 694,
+          "char_end": 732,
+          "parent_id": "lease-003"
+        },
+        {
+          "id": "lease-011",
+          "raw_text": "1.8 Permitted Use. General office use and design studio use, and no other use.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 734,
+          "char_end": 812,
+          "parent_id": "lease-003"
+        },
+        {
+          "id": "lease-012",
+          "raw_text": "2. DEFINITIONS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 814,
+          "char_end": 828,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-013",
+          "raw_text": "\"Additional Rent\" means all amounts payable by Tenant under this Lease other than Base Rent, including Tenant's share of the Operating Expense Excess.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 830,
+          "char_end": 980,
+          "parent_id": "lease-012"
+        },
+        {
+          "id": "lease-014",
+          "raw_text": "\"Annual Rate\" means, for any Lease Year, the rate per rentable square foot set out for that Lease Year in Schedule 1.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 982,
+          "char_end": 1099,
+          "parent_id": "lease-012"
+        },
+        {
+          "id": "lease-015",
+          "raw_text": "\"Base Rent\" means, for any Lease Year, the annual amount obtained by multiplying the Rentable Area of the Premises by the Annual Rate for that Lease Year.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1101,
+          "char_end": 1255,
+          "parent_id": "lease-012"
+        },
+        {
+          "id": "lease-016",
+          "raw_text": "\"Holdover Rent\" means, for each month of any holdover, one hundred fifty percent (150%) of the Monthly Base Rent in effect during the final Lease Year of the Term.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1257,
+          "char_end": 1420,
+          "parent_id": "lease-012"
+        },
+        {
+          "id": "lease-017",
+          "raw_text": "\"Lease Year\" means each consecutive period of twelve months beginning on the Commencement Date or an anniversary of the Commencement Date.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1422,
+          "char_end": 1560,
+          "parent_id": "lease-012"
+        },
+        {
+          "id": "lease-018",
+          "raw_text": "\"Monthly Base Rent\" means, for any Lease Year, one-twelfth (1/12) of the Base Rent for that Lease Year.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1562,
+          "char_end": 1665,
+          "parent_id": "lease-012"
+        },
+        {
+          "id": "lease-019",
+          "raw_text": "\"Operating Expenses\" means all costs incurred by Landlord in operating, maintaining and repairing the Building, as reported in the annual statements summarized in Schedule 2.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1667,
+          "char_end": 1841,
+          "parent_id": "lease-012"
+        },
+        {
+          "id": "lease-020",
+          "raw_text": "\"Operating Expense Excess\" means, for any calendar year after the Base Year, the amount by which Operating Expenses for that calendar year exceed Operating Expenses for the Base Year.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 1843,
+          "char_end": 2026,
+          "parent_id": "lease-012"
+        },
+        {
+          "id": "lease-021",
+          "raw_text": "\"Permitted Transferee\" means (a) any entity that controls, is controlled by or is under common control with Tenant, or (b) any entity that acquires all or substantially all of the assets of Tenant, in each case having a net worth at least equal to that of Tenant on the date of this Lease.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2028,
+          "char_end": 2317,
+          "parent_id": "lease-012"
+        },
+        {
+          "id": "lease-022",
+          "raw_text": "\"Security Deposit\" means an amount equal to three (3) installments of Monthly Base Rent calculated at the Annual Rate for the first Lease Year.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2319,
+          "char_end": 2462,
+          "parent_id": "lease-012"
+        },
+        {
+          "id": "lease-023",
+          "raw_text": "\"Tenant's Proportionate Share\" means the Rentable Area of the Premises divided by the Rentable Area of the Building, expressed as a percentage.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2464,
+          "char_end": 2607,
+          "parent_id": "lease-012"
+        },
+        {
+          "id": "lease-024",
+          "raw_text": "3. TERM AND POSSESSION",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 2609,
+          "char_end": 2631,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-025",
+          "raw_text": "3.1 Landlord leases the Premises to Tenant, and Tenant leases the Premises from Landlord, for the Term stated in Section 1.6.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2633,
+          "char_end": 2758,
+          "parent_id": "lease-024"
+        },
+        {
+          "id": "lease-026",
+          "raw_text": "3.2 Tenant accepts the Premises in their condition on the Commencement Date, subject to Landlord's completion of the work described in the work letter delivered on the date of this Lease.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2760,
+          "char_end": 2947,
+          "parent_id": "lease-024"
+        },
+        {
+          "id": "lease-027",
+          "raw_text": "4. BASE RENT",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 2949,
+          "char_end": 2961,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-028",
+          "raw_text": "4.1 Tenant shall pay Base Rent to Landlord in equal installments of Monthly Base Rent, in advance on the first day of each calendar month, without demand, deduction or set-off.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 2963,
+          "char_end": 3139,
+          "parent_id": "lease-027"
+        },
+        {
+          "id": "lease-029",
+          "raw_text": "4.2 If any installment of Base Rent is not received within five (5) days after its due date, Tenant shall pay a late charge equal to four percent (4%) of the overdue amount.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3141,
+          "char_end": 3314,
+          "parent_id": "lease-027"
+        },
+        {
+          "id": "lease-030",
+          "raw_text": "5. OPERATING EXPENSES",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 3316,
+          "char_end": 3337,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-031",
+          "raw_text": "5.1 For each calendar year after the Base Year, Tenant shall pay to Landlord, as Additional Rent, Tenant's Proportionate Share of the Operating Expense Excess for that calendar year.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3339,
+          "char_end": 3521,
+          "parent_id": "lease-030"
+        },
+        {
+          "id": "lease-032",
+          "raw_text": "5.2 Notwithstanding Section 5.1, the amount payable by Tenant under Section 5.1 for any calendar year shall not exceed two hundred percent (200%) of the amount payable by Tenant under Section 5.1 for the immediately preceding calendar year; this limitation does not apply to the first calendar year after the Base Year.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3523,
+          "char_end": 3842,
+          "parent_id": "lease-030"
+        },
+        {
+          "id": "lease-033",
+          "raw_text": "5.3 Landlord shall deliver a statement of Operating Expenses within one hundred twenty (120) days after the end of each calendar year. Tenant may audit Landlord's records once in any calendar year upon thirty (30) days' notice.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 3844,
+          "char_end": 4071,
+          "parent_id": "lease-030"
+        },
+        {
+          "id": "lease-034",
+          "raw_text": "6. SECURITY DEPOSIT",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 4073,
+          "char_end": 4092,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-035",
+          "raw_text": "6.1 On signing this Lease, Tenant shall deposit the Security Deposit with Landlord as security for the performance of Tenant's obligations.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4094,
+          "char_end": 4233,
+          "parent_id": "lease-034"
+        },
+        {
+          "id": "lease-036",
+          "raw_text": "6.2 Landlord shall return the Security Deposit, less any amounts properly applied, within thirty (30) days after the expiry of the Term and Tenant's surrender of the Premises.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4235,
+          "char_end": 4410,
+          "parent_id": "lease-034"
+        },
+        {
+          "id": "lease-037",
+          "raw_text": "7. USE AND COMPLIANCE",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 4412,
+          "char_end": 4433,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-038",
+          "raw_text": "7.1 Tenant shall use the Premises only for the Permitted Use and shall comply with all laws applicable to its use of the Premises.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4435,
+          "char_end": 4565,
+          "parent_id": "lease-037"
+        },
+        {
+          "id": "lease-039",
+          "raw_text": "7.2 Tenant shall not make any structural alterations to the Premises without Landlord's prior written consent.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4567,
+          "char_end": 4677,
+          "parent_id": "lease-037"
+        },
+        {
+          "id": "lease-040",
+          "raw_text": "8. MAINTENANCE AND REPAIRS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 4679,
+          "char_end": 4705,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-041",
+          "raw_text": "8.1 Landlord shall maintain the structure, roof, common areas and building systems of the Building in good order and repair.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4707,
+          "char_end": 4831,
+          "parent_id": "lease-040"
+        },
+        {
+          "id": "lease-042",
+          "raw_text": "8.2 Tenant shall keep the interior of the Premises in good condition, ordinary wear and tear and casualty excepted.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4833,
+          "char_end": 4948,
+          "parent_id": "lease-040"
+        },
+        {
+          "id": "lease-043",
+          "raw_text": "9. INSURANCE",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 4950,
+          "char_end": 4962,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-044",
+          "raw_text": "9.1 Tenant shall maintain commercial general liability insurance with a limit of not less than $2,000,000 per occurrence, naming Landlord as an additional insured.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 4964,
+          "char_end": 5127,
+          "parent_id": "lease-043"
+        },
+        {
+          "id": "lease-045",
+          "raw_text": "9.2 Landlord shall maintain property insurance covering the Building for its full replacement cost.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5129,
+          "char_end": 5228,
+          "parent_id": "lease-043"
+        },
+        {
+          "id": "lease-046",
+          "raw_text": "10. DEFAULT",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 5230,
+          "char_end": 5241,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-047",
+          "raw_text": "10.1 Tenant is in default if it fails to pay any installment of Base Rent or Additional Rent within ten (10) days after written notice, or fails to perform any other obligation within thirty (30) days after written notice.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5243,
+          "char_end": 5465,
+          "parent_id": "lease-046"
+        },
+        {
+          "id": "lease-048",
+          "raw_text": "10.2 Upon a default by Tenant, Landlord may terminate this Lease, re-enter the Premises and recover all damages permitted by law.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5467,
+          "char_end": 5596,
+          "parent_id": "lease-046"
+        },
+        {
+          "id": "lease-049",
+          "raw_text": "11. ASSIGNMENT AND SUBLETTING",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 5598,
+          "char_end": 5627,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-050",
+          "raw_text": "11.1 Except as provided in Section 11.3, Tenant shall not assign this Lease or sublet all or any part of the Premises without the prior written consent of Landlord, which shall not be unreasonably withheld, conditioned or delayed.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5629,
+          "char_end": 5859,
+          "parent_id": "lease-049"
+        },
+        {
+          "id": "lease-051",
+          "raw_text": "11.2 Any assignment or sublease made without the consent required by Section 11.1 is void.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5861,
+          "char_end": 5951,
+          "parent_id": "lease-049"
+        },
+        {
+          "id": "lease-052",
+          "raw_text": "11.3 Tenant may, without Landlord's consent but upon at least fifteen (15) days' prior written notice to Landlord, assign this Lease or sublet the Premises to a Permitted Transferee, provided that Tenant remains liable for all of its obligations under this Lease.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 5953,
+          "char_end": 6216,
+          "parent_id": "lease-049"
+        },
+        {
+          "id": "lease-053",
+          "raw_text": "12. HOLDING OVER",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 6218,
+          "char_end": 6234,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-054",
+          "raw_text": "12.1 If Tenant remains in possession of the Premises after the expiry of the Term without Landlord's written consent, Tenant shall be a tenant at sufferance and shall pay Holdover Rent for each month or partial month of the holdover.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 6236,
+          "char_end": 6469,
+          "parent_id": "lease-053"
+        },
+        {
+          "id": "lease-055",
+          "raw_text": "13. GENERAL PROVISIONS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 6471,
+          "char_end": 6493,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-056",
+          "raw_text": "13.1 This Lease is governed by the laws of the State of Washington.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 6495,
+          "char_end": 6562,
+          "parent_id": "lease-055"
+        },
+        {
+          "id": "lease-057",
+          "raw_text": "13.2 All notices under this Lease shall be in writing and delivered by hand or by a nationally recognized overnight courier to the addresses stated on the signature page.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 6564,
+          "char_end": 6734,
+          "parent_id": "lease-055"
+        },
+        {
+          "id": "lease-058",
+          "raw_text": "13.3 This Lease contains the entire agreement between the parties regarding the Premises.",
+          "structural": true,
+          "label": "Paragraph",
+          "char_start": 6736,
+          "char_end": 6825,
+          "parent_id": "lease-055"
+        },
+        {
+          "id": "lease-059",
+          "raw_text": "SCHEDULE 1 BASE RENT SCHEDULE",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 6827,
+          "char_end": 6856,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-060",
+          "raw_text": "Lease Year | Annual Rate per Rentable Square Foot\n1 | $32.00\n2 | $33.00\n3 | $34.50\n4 | $35.50\n5 | $36.75",
+          "structural": true,
+          "label": "Table",
+          "char_start": 6858,
+          "char_end": 6962,
+          "parent_id": "lease-059"
+        },
+        {
+          "id": "lease-061",
+          "raw_text": "SCHEDULE 2 OPERATING EXPENSE STATEMENTS",
+          "structural": true,
+          "label": "Section Header",
+          "char_start": 6964,
+          "char_end": 7003,
+          "parent_id": "lease-001"
+        },
+        {
+          "id": "lease-062",
+          "raw_text": "Calendar Year | Operating Expenses\n2023 | $1,300,000\n2024 | $1,372,000\n2025 | $1,460,000\n2026 | $1,512,000",
+          "structural": true,
+          "label": "Table",
+          "char_start": 7005,
+          "char_end": 7111,
+          "parent_id": "lease-061"
+        }
+      ]
+    }
+  ]
+}

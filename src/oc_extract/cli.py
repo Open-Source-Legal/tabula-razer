@@ -18,14 +18,23 @@ Examples::
     tabula-razer run --oc-export corpus.zip --fieldsets fieldsets.json \\
         --fieldset fs-1 --corpus 7 --output-dir out/
 
+    # every extract of a bundle (a benchmark), then score the run
+    tabula-razer run --bundle bundle.json --all-extracts --output-dir out/
+    tabula-razer eval --gold gold.json --run-dir out/
+
+    # a public benchmark file into a bundle plus gold
+    tabula-razer convert --format legalbench-rag --input data/ \\
+        --sample 50 --bundle-out bundle.json --gold-out gold.json
+
 ``run`` prints the JSONL paths (one per extracted column) on stdout;
-progress and the summary go to stderr.
+progress and the summary go to stderr. ``eval`` prints its report on stdout.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import logging
 import os
 import sys
@@ -40,14 +49,26 @@ from oc_extract.constants import (
     DEFAULT_EXTRACT_MODEL,
     DEFAULT_HIERARCHY_LABELS,
     DEFAULT_SIMILARITY_TOP_K,
+    DEFAULT_EVIDENCE_RETRIES,
     EXTRACT_AGENT_REQUEST_LIMIT,
     EXTRACT_FULL_TEXT_CHAR_LIMIT,
+    PROTOCOL_LEGACY,
+    PROTOCOL_MULTI_HOP,
+    REASONING_EFFORTS,
     TOOL_NAME,
 )
 from oc_extract.engine import EngineConfig
+from oc_extract.evals.adapters import (
+    AdapterError,
+    convert_docmath,
+    convert_legalbench_rag,
+    write_conversion,
+)
+from oc_extract.evals.gold import GoldFile
+from oc_extract.evals.scoring import Prices, format_report, load_records, score_run
 from oc_extract.models import ExtractionRecord
 from oc_extract.output_types import describe_output_type
-from oc_extract.runner import ConfigurationError, plan_columns, run_extraction
+from oc_extract.runner import ConfigurationError, RunResult, plan_columns, run_extraction
 from oc_extract.sources import (
     BundleSource,
     DocumentSelection,
@@ -56,6 +77,7 @@ from oc_extract.sources import (
     OpenContractsGraphQLSource,
     SourceError,
 )
+from oc_extract.writer import slugify
 
 EXIT_OK = 0
 EXIT_ERROR = 1
@@ -122,6 +144,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Document id (repeatable); combine with --corpus to scope annotations",
     )
     target.add_argument("--extract", help="Existing extract id: its documents")
+    target.add_argument(
+        "--all-extracts",
+        action="store_true",
+        help="Every extract of a --bundle, each into its own directory under "
+        "--output-dir (how a benchmark bundle is run)",
+    )
     run.add_argument("--output-dir", type=Path, required=True)
     model = run.add_argument_group("model")
     model.add_argument(
@@ -138,6 +166,36 @@ def _build_parser() -> argparse.ArgumentParser:
         type=int,
         default=EXTRACT_FULL_TEXT_CHAR_LIMIT,
         help="Inject the whole text into prompts at or below this size",
+    )
+    model.add_argument(
+        "--reasoning-effort",
+        choices=REASONING_EFFORTS,
+        help="Reasoning/thinking effort to ask of the model [the model's default]",
+    )
+    protocol = run.add_argument_group("extraction protocol")
+    protocol.add_argument(
+        "--legacy-protocol",
+        action="store_true",
+        help="Use the 0.1.0b2 protocol: no definition or cross-reference "
+        "resolution, no evidence or reasoning, the original tools and prompts",
+    )
+    protocol.add_argument(
+        "--require-evidence",
+        action="store_true",
+        help="Fail a cell whose answer has no evidence that can be verified "
+        "in the document",
+    )
+    protocol.add_argument(
+        "--evidence-retries",
+        type=int,
+        default=DEFAULT_EVIDENCE_RETRIES,
+        help="Times the model is asked to fix evidence that cannot be verified "
+        "[%(default)s]",
+    )
+    protocol.add_argument(
+        "--no-prompt-cache",
+        action="store_true",
+        help="Do not mark the document as a prompt-cache breakpoint",
     )
     run.add_argument("--concurrency", type=int, default=DEFAULT_CONCURRENCY)
     run.add_argument("--no-semantic-search", action="store_true")
@@ -176,6 +234,57 @@ def _build_parser() -> argparse.ArgumentParser:
     describe = commands.add_parser("fieldset", help="Show a fieldset's columns")
     _add_source_arguments(describe)
     describe.add_argument("--fieldset", required=True)
+
+    evaluate = commands.add_parser(
+        "eval", help="Score a run's JSONL records against a gold file"
+    )
+    evaluate.add_argument("--gold", type=Path, required=True, help="Gold file (JSON)")
+    evaluate.add_argument(
+        "--run-dir",
+        type=Path,
+        required=True,
+        help="Output directory of a run; searched recursively for JSONL files",
+    )
+    evaluate.add_argument(
+        "--evidence-source",
+        choices=("auto", "evidence", "grounding", "union"),
+        default="auto",
+        help="Which record field counts as predicted evidence: verified "
+        "'evidence' spans, 'grounding' spans, both, or evidence where a record "
+        "has any and grounding otherwise [%(default)s]",
+    )
+    evaluate.add_argument("--report", type=Path, help="Also write the report as JSON")
+    prices = evaluate.add_argument_group(
+        "cost estimate (dollars per million tokens; needs input and output)"
+    )
+    prices.add_argument("--input-price", type=float)
+    prices.add_argument("--output-price", type=float)
+    prices.add_argument("--cache-read-price", type=float)
+    prices.add_argument("--cache-write-price", type=float)
+
+    convert = commands.add_parser(
+        "convert", help="Convert a benchmark file on disk into a bundle plus gold"
+    )
+    convert.add_argument(
+        "--format",
+        choices=("legalbench-rag", "docmath"),
+        required=True,
+        help="legalbench-rag: a data directory with benchmarks/ and corpus/; "
+        "docmath: a DocMath-Eval JSON or JSONL file",
+    )
+    convert.add_argument("--input", type=Path, required=True)
+    convert.add_argument("--bundle-out", type=Path, required=True)
+    convert.add_argument("--gold-out", type=Path, required=True)
+    convert.add_argument(
+        "--benchmark", default="cuad", help="LegalBench-RAG benchmark name [%(default)s]"
+    )
+    convert.add_argument("--sample", type=int, help="Number of questions to draw")
+    convert.add_argument("--seed", type=int, default=0, help="Sampling seed [%(default)s]")
+    convert.add_argument(
+        "--max-document-chars",
+        type=int,
+        help="LegalBench-RAG: leave out questions on longer documents",
+    )
     return parser
 
 
@@ -207,13 +316,49 @@ def _progress(record: ExtractionRecord) -> None:
     )
 
 
+def _extract_directories(extract_ids: Sequence[str]) -> dict[str, str]:
+    """A distinct directory name per extract id, in the order given.
+
+    Ids that differ only in case or punctuation slug to the same name; the
+    later one gets a numeric suffix rather than the earlier one's directory.
+    """
+    names: dict[str, str] = {}
+    taken: set[str] = set()
+    for extract_id in dict.fromkeys(extract_ids):
+        base = slugify(extract_id) or "extract"
+        candidate, suffix = base, 2
+        while candidate in taken:
+            candidate, suffix = f"{base}-{suffix}", suffix + 1
+        taken.add(candidate)
+        names[extract_id] = candidate
+    return names
+
+
+def _report_run(result: RunResult) -> None:
+    for column, reason in result.skipped_columns:
+        print(f"skipped   {column.name} ({reason.value})", file=sys.stderr)
+    print(
+        f"{result.fieldset.name}: {result.document_count} document(s), "
+        f"{len(result.files)} column file(s), {result.failed_count} failed cell(s); "
+        f"manifest at {result.manifest_path}",
+        file=sys.stderr,
+    )
+    for path in result.files:
+        print(path)
+
+
 async def _run(args: argparse.Namespace) -> int:
+    if args.all_extracts and (args.extract or args.corpus or args.document or args.fieldset):
+        raise ConfigurationError(
+            "--all-extracts cannot be combined with --extract, --fieldset, "
+            "--corpus or --document."
+        )
     if args.extract and (args.corpus or args.document):
         raise ConfigurationError(
             "--extract cannot be combined with --corpus/--document."
         )
     selection: DocumentSelection | None = None
-    if not args.extract:
+    if not args.extract and not args.all_extracts:
         if not (args.corpus or args.document):
             raise ConfigurationError("Pass --corpus, --document or --extract.")
         if not args.fieldset:
@@ -235,7 +380,34 @@ async def _run(args: argparse.Namespace) -> int:
         hierarchy_labels=tuple(
             dict.fromkeys([*DEFAULT_HIERARCHY_LABELS, *args.hierarchy_label])
         ),
+        protocol=PROTOCOL_LEGACY if args.legacy_protocol else PROTOCOL_MULTI_HOP,
+        require_evidence=args.require_evidence,
+        evidence_retries=args.evidence_retries,
+        reasoning_effort=args.reasoning_effort,
+        prompt_cache=not args.no_prompt_cache,
     )
+    if args.all_extracts:
+        failed = 0
+        async with _source(args) as source:
+            extract_ids = await source.list_extract_ids()
+            if not extract_ids:
+                raise ConfigurationError(
+                    "--all-extracts needs a source that lists its extracts "
+                    "(a --bundle with an 'extracts' section)."
+                )
+            for extract_id, directory in _extract_directories(extract_ids).items():
+                result = await run_extraction(
+                    source,
+                    output_dir=args.output_dir / directory,
+                    extract_id=extract_id,
+                    config=config,
+                    concurrency=args.concurrency,
+                    resume=args.resume,
+                    on_record=_progress,
+                )
+                _report_run(result)
+                failed += result.failed_count
+        return EXIT_FAILED_CELLS if args.strict and failed else EXIT_OK
     async with _source(args) as source:
         result = await run_extraction(
             source,
@@ -248,16 +420,7 @@ async def _run(args: argparse.Namespace) -> int:
             resume=args.resume,
             on_record=_progress,
         )
-    for column, reason in result.skipped_columns:
-        print(f"skipped   {column.name} ({reason.value})", file=sys.stderr)
-    print(
-        f"{result.fieldset.name}: {result.document_count} document(s), "
-        f"{len(result.files)} column file(s), {result.failed_count} failed cell(s); "
-        f"manifest at {result.manifest_path}",
-        file=sys.stderr,
-    )
-    for path in result.files:
-        print(path)
+    _report_run(result)
     if args.strict and result.failed_count:
         return EXIT_FAILED_CELLS
     return EXIT_OK
@@ -277,6 +440,62 @@ async def _describe(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+async def _eval(args: argparse.Namespace) -> int:
+    given = [args.input_price, args.output_price]
+    if any(price is not None for price in given) and None in given:
+        raise ConfigurationError("--input-price and --output-price go together.")
+    prices = (
+        Prices(
+            input=args.input_price,
+            output=args.output_price,
+            cache_read=args.cache_read_price,
+            cache_write=args.cache_write_price,
+        )
+        if args.input_price is not None
+        else None
+    )
+    gold = GoldFile.from_path(args.gold)
+    report = score_run(
+        gold,
+        load_records(args.run_dir),
+        evidence_source=args.evidence_source,
+        prices=prices,
+    )
+    print(format_report(report))
+    if args.report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(
+            json.dumps(report.to_json(), indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+    return EXIT_OK
+
+
+async def _convert(args: argparse.Namespace) -> int:
+    try:
+        if args.format == "legalbench-rag":
+            bundle, gold = convert_legalbench_rag(
+                args.input,
+                benchmark=args.benchmark,
+                sample=args.sample,
+                seed=args.seed,
+                max_document_chars=args.max_document_chars,
+            )
+        else:
+            bundle, gold = convert_docmath(args.input, sample=args.sample, seed=args.seed)
+    except AdapterError as exc:
+        raise ConfigurationError(str(exc)) from exc
+    write_conversion(bundle, gold, args.bundle_out, args.gold_out)
+    print(
+        f"{gold['name']}: {len(gold['items'])} question(s) over "
+        f"{len(bundle['documents'])} document(s)",
+        file=sys.stderr,
+    )
+    print(args.bundle_out)
+    print(args.gold_out)
+    return EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     # Titles and column names can hold characters a Windows console code page
     # cannot encode; escape them rather than crash mid-run.
@@ -289,7 +508,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         format="%(levelname)s %(name)s: %(message)s",
         stream=sys.stderr,
     )
-    handler = _run if args.command == "run" else _describe
+    handler = {"run": _run, "fieldset": _describe, "eval": _eval, "convert": _convert}[
+        args.command
+    ]
     try:
         return asyncio.run(handler(args))
     except (ConfigurationError, SourceError, ValueError) as exc:

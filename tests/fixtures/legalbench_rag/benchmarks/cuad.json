@@ -1,0 +1,124 @@
+{
+  "tests": [
+    {
+      "query": "Consider the Supply Agreement between Acme Corp and Widget LLC; What is the governing law for this contract?",
+      "snippets": [
+        {
+          "file_path": "cuad/AcmeCorp_20200101_10-K_EX-10.1_Supply Agreement.txt",
+          "span": [
+            519,
+            664
+          ],
+          "answer": "This Agreement shall be governed by and construed in accordance with the laws of the State of Ohio, without regard to its conflict of laws rules."
+        }
+      ]
+    },
+    {
+      "query": "Consider the Supply Agreement between Acme Corp and Widget LLC; What is the expiration date of this contract?",
+      "snippets": [
+        {
+          "file_path": "cuad/AcmeCorp_20200101_10-K_EX-10.1_Supply Agreement.txt",
+          "span": [
+            159,
+            320
+          ],
+          "answer": "This Agreement shall commence on the Effective Date and shall continue for a period of three (3) years, expiring on December 31, 2022, unless earlier terminated."
+        }
+      ]
+    },
+    {
+      "query": "Consider the Supply Agreement between Acme Corp and Widget LLC; Is there an anti-assignment clause in this contract?",
+      "snippets": [
+        {
+          "file_path": "cuad/AcmeCorp_20200101_10-K_EX-10.1_Supply Agreement.txt",
+          "span": [
+            431,
+            499
+          ],
+          "answer": "Any attempted assignment in violation of this Section shall be void."
+        },
+        {
+          "file_path": "cuad/AcmeCorp_20200101_10-K_EX-10.1_Supply Agreement.txt",
+          "span": [
+            337,
+            430
+          ],
+          "answer": "Neither party may assign this Agreement without the prior written consent of the other party."
+        }
+      ]
+    },
+    {
+      "query": "Consider the License Agreement between Globex Inc. and Hooli Ltd.; What licenses are granted under this contract?",
+      "snippets": [
+        {
+          "file_path": "cuad/Globex_20190505_8-K_EX-10.2_License Agreement.txt",
+          "span": [
+            145,
+            279
+          ],
+          "answer": "Licensor hereby grants to Licensee a non-exclusive, non-transferable license to use the Software within the Territory during the Term."
+        }
+      ]
+    },
+    {
+      "query": "Consider both agreements; What is the governing law?",
+      "snippets": [
+        {
+          "file_path": "cuad/AcmeCorp_20200101_10-K_EX-10.1_Supply Agreement.txt",
+          "span": [
+            588,
+            617
+          ],
+          "answer": "the laws of the State of Ohio"
+        },
+        {
+          "file_path": "cuad/Globex_20190505_8-K_EX-10.2_License Agreement.txt",
+          "span": [
+            329,
+            358
+          ],
+          "answer": "the laws of England and Wales"
+        }
+      ]
+    },
+    {
+      "query": "Consider the Reseller Agreement; What is the governing law for this contract?",
+      "snippets": [
+        {
+          "file_path": "cuad/Missing_Reseller Agreement.txt",
+          "span": [
+            10,
+            40
+          ],
+          "answer": "not on disk"
+        }
+      ]
+    },
+    {
+      "query": "Consider the Master Services Agreement of Initech; Is there a cap on liability under this contract?",
+      "snippets": [
+        {
+          "file_path": "cuad/Initech_20210301_10-Q_EX-10.3_Services Agreement.txt",
+          "span": [
+            2238,
+            2353
+          ],
+          "answer": "In no event shall either party's aggregate liability exceed the fees paid in the twelve months preceding the claim."
+        }
+      ]
+    },
+    {
+      "query": "Consider the License Agreement between Globex Inc. and Hooli Ltd.; What is the renewal term for this contract?",
+      "snippets": [
+        {
+          "file_path": "cuad/Globex_20190505_8-K_EX-10.2_License Agreement.txt",
+          "span": [
+            355,
+            410
+          ],
+          "answer": "past the end"
+        }
+      ]
+    }
+  ]
+}

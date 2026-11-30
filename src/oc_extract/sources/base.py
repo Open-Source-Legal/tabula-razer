@@ -82,6 +82,13 @@ class DocumentSource(abc.ABC):
     async def get_extract(self, extract_id: str) -> ExtractTarget:
         """The fieldset, corpus and documents of an existing extract."""
 
+    async def list_extract_ids(self) -> list[str]:
+        """Ids of the extracts this source knows, in a stable order.
+
+        Optional: a source that cannot enumerate its extracts returns ``[]``.
+        """
+        return []
+
     @abc.abstractmethod
     async def list_documents(self, selection: DocumentSelection) -> list[Document]:
         """Documents matching ``selection`` that the caller can read."""

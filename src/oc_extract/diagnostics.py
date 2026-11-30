@@ -149,4 +149,6 @@ def usage_from_messages(messages: Sequence[ModelMessage] | None) -> TokenUsage:
             usage.requests += 1
             usage.input_tokens += message.usage.input_tokens or 0
             usage.output_tokens += message.usage.output_tokens or 0
+            usage.cache_read_tokens += message.usage.cache_read_tokens or 0
+            usage.cache_write_tokens += message.usage.cache_write_tokens or 0
     return usage
