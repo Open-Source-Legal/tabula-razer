@@ -432,14 +432,17 @@ Recorded on 2026-11-30 with `anthropic:claude-sonnet-5-5`, before and after
 multi-hop extraction was added. Token counts are the records' own;
 `input` counts every prompt token, cached or not. Costs are estimates at
 list prices ($2 / $10 per million input / output tokens, $0.10 cache read,
-$2.50 cache write). The full set of runs is in
+$2.50 cache write). Every run, including the repeats mentioned below, is
+summarised in
 [`benchmarks/results/live-2026-11-30.json`](benchmarks/results/live-2026-11-30.json).
 
 0.1.0b2 as released cannot reach this model: the API rejects its forced
 tool choice, so every cell fails with `failure_mode: exception` and no
 tokens are used. "Before" is therefore the 0.1.0b2 extraction code run
 through the library with a model profile that neither forces a tool choice
-nor sends a temperature, which is the only change it needs to run.
+nor sends a temperature, which is the only change it needs to run. Run the
+same way under `--legacy-protocol`, this version gives the same picture as
+"before" (23/23, no evidence, 44 requests, $0.56).
 
 **Multi-hop benchmark** (23 questions; evidence scored on the 20 with gold
 evidence):
@@ -447,22 +450,22 @@ evidence):
 | | Before (0.1.0b2) | After |
 |---|---|---|
 | Answer accuracy | 23/23 | 23/23 |
-| Evidence precision / recall, per question | 0.0% / 0.0% | 84.0% / 78.5% |
-| Evidence precision / recall, pooled characters | 0.0% / 0.0% | 85.3% / 75.1% |
+| Evidence precision / recall, per question | 0.0% / 0.0% | 82.5% / 82.9% |
+| Evidence precision / recall, pooled characters | 0.0% / 0.0% | 82.4% / 81.1% |
 | Abstention accuracy | 23/23 | 23/23 |
-| Requests | 42 | 63 |
-| Input tokens | 232,754 | 517,239 (392,343 read from cache, 124,724 written) |
-| Output tokens | 5,728 | 19,660 |
+| Requests | 42 | 61 |
+| Input tokens | 232,754 | 505,381 (380,826 read from cache, 124,387 written) |
+| Output tokens | 5,728 | 20,151 |
 | Estimated cost | $0.52 | $0.55 |
 
 The model already answers every question correctly before. What changes
 is that the answer can be checked: before, a record's only provenance is
 grounding, which locates extracted strings and so has nothing for a
-computed number; after, all 103 quoted passages were found, character for
-character, in the documents. That costs half again as many requests (the calculations, mostly)
-and more than three times the output tokens; prompt caching keeps the
-bill level. With the hops declared (`bundle_steps.json`), all 37 hop answers were
-right, for 58 requests and $0.73.
+computed number; after, all 106 quoted passages were found, character for
+character, in the documents. That costs half again as many requests (the
+calculations, mostly) and more than three times the output tokens; prompt
+caching keeps the bill level. With the hops declared (`bundle_steps.json`),
+all 37 hop answers were right, for 61 requests and $0.74.
 
 **Single-hop regression check** (50 CUAD questions from LegalBench-RAG:
 `--sample 50 --seed 0 --max-document-chars 100000`, 48 contracts, none with
@@ -470,34 +473,40 @@ annotations):
 
 | | Before (0.1.0b2) | After |
 |---|---|---|
-| Answer accuracy | 43/50 | 44/50 |
-| Evidence precision / recall, per question | 48.4% / 69.0% | 73.6% / 74.7% |
-| Evidence precision / recall, pooled characters | 44.2% / 45.6% | 73.1% / 60.1% |
+| Answer accuracy | 43/50 | 45/50 |
+| Evidence precision / recall, per question | 48.4% / 69.0% | 72.8% / 73.0% |
+| Evidence precision / recall, pooled characters | 44.2% / 45.6% | 74.4% / 57.8% |
 | Answerable questions declined | 2 | 3 |
-| Requests | 217 | 131 |
-| Input tokens | 1,656,803 | 1,179,898 (650,283 read from cache, 529,253 written) |
-| Output tokens | 38,522 | 39,413 |
+| Requests | 217 | 137 |
+| Input tokens | 1,656,803 | 1,228,745 (697,259 read from cache, 531,112 written) |
+| Output tokens | 38,522 | 37,721 |
 | Estimated cost | $3.70 | $1.78 |
 
-Two things to know when reading this table:
+How to read this table:
 
-- A first "after" run scored 43/50 and declined four answerable questions.
-  Two of them asked whether there is a cap on liability, of contracts that
-  exclude kinds of damages instead of capping an amount, and the agent
-  answered null. The negative-case wording of the system prompt was then
-  changed so that null means the document is silent, and both runs were
-  repeated; the table shows the repeat. That change was prompted by
-  questions in this sample, so the one-question gain over the baseline is
-  not evidence of an improvement. Differences of a question or two between
-  runs are within run-to-run variation.
-- Before, a contract longer than the inline limit and without annotations
-  could only be read page by page, which is thorough and expensive. After,
-  the agent searches the paragraph annotations made for it, which is where
-  the saving comes from, and keyword search can miss a clause that is
-  worded unlike the question: the one question declined after but not
-  before asked about non-disparagement, of a clause about bringing
-  trademarks "into disrepute". A source with semantic search does not
-  depend on shared wording.
+- **Accuracy is level, not improved.** The "after" column is the third of
+  three runs, made as the code changed: they scored 43, 44 and 45 of 50.
+  A question or two either way is run-to-run variation at this sample
+  size, so the fair summary is no regression in answers, with evidence
+  that is more precise and about half the cost.
+- **The agent declines slightly more often.** It answered null on 4, 3 and
+  3 answerable questions in the three runs, against 2 before. The repeat
+  offender asks whether there is a cap on liability, of a contract that
+  excludes kinds of damages instead of capping an amount; it was declined
+  in two of the three runs. After the first run the system prompt's
+  negative case was reworded so that null means the document is silent
+  rather than that it does not answer squarely. That wording was prompted
+  by questions in this very sample, and it did not make the behaviour go
+  away, so treat it as unresolved: if a missed clause costs you more than
+  a loosely matching one, review `not_found` cells.
+- **The saving comes from searching instead of paging.** Before, a
+  contract longer than the inline limit and without annotations could only
+  be read page by page, which is thorough and expensive. After, the agent
+  searches the paragraph annotations made for it. Keyword search can miss
+  a clause worded unlike the question: in one run the agent declined a
+  non-disparagement question whose clause speaks of bringing trademarks
+  "into disrepute". A source with semantic search does not depend on
+  shared wording.
 
 ## Native OpenContracts layers
 

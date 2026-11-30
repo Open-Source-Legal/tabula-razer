@@ -80,7 +80,9 @@ def test_span_answers_match_when_drawn_from_the_gold_passage():
     # Fragments of it are not: part of a word, or a word or two.
     assert not answers_match("verned by the la", gold, "span")
     assert not answers_match("Ohio", gold, "span") and not answers_match("the State", gold, "span")
-    # Nor is the gold passage buried in everything else the document says.
+    # A section that holds the clause is an answer; the clause buried in
+    # everything else the document says is not.
+    assert answers_match("Section 12. Miscellaneous. " * 20 + gold[0], gold, "span")
     assert not answers_match("Recitals. " * 200 + gold[0], gold, "span")
     assert not answers_match("...", gold, "span") and not answers_match(gold[0], ["..."], "span")
     assert answers_match("shall be governed by laws of the State of Ohio without regard", gold, "span")  # F1

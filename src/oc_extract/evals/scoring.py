@@ -43,9 +43,10 @@ SPAN_F1_THRESHOLD = 0.5
 #: Fewest words of a gold passage an answer must quote to match it by
 #: lying inside it.
 SPAN_MIN_CONTAINED_WORDS = 3
-#: An answer that contains a gold passage matches it only if it is at most
-#: this many times as long, so quoting the whole document does not count.
-SPAN_MAX_CONTAINING_RATIO = 4
+#: An answer that contains a gold passage matches only if it is at most this
+#: many times as long as the gold passages together: a section that holds
+#: the clause counts, the whole document does not.
+SPAN_MAX_CONTAINING_RATIO = 10
 
 _NUMBER_RE = re.compile(r"-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?")
 _ACCOUNTING_NEGATIVE_RE = re.compile(r"^\s*\(\s*[^()]*\d[^()]*\)\s*$")
@@ -303,7 +304,8 @@ def _span_matches(predicted: Any, expected: Any) -> bool:
     reaches the threshold; or it is a run of at least
     ``SPAN_MIN_CONTAINED_WORDS`` words of the gold passage; or it contains
     the gold passage and is at most ``SPAN_MAX_CONTAINING_RATIO`` times as
-    long. Whole words are compared, so a fragment of a word matches nothing.
+    long as the gold passages together. Whole words are compared, so a
+    fragment of a word matches nothing.
     """
     predicted_text = normalize_answer(" ".join(_strings(predicted)))
     predicted_words = _WORD_RE.findall(predicted_text)
@@ -311,14 +313,15 @@ def _span_matches(predicted: Any, expected: Any) -> bool:
     gold_texts = [text for text in gold_texts if _WORD_RE.search(text)]
     if not predicted_words or not gold_texts:
         return False
+    longest = SPAN_MAX_CONTAINING_RATIO * sum(
+        len(_WORD_RE.findall(text)) for text in gold_texts
+    )
     for gold_text in [*gold_texts, " ".join(gold_texts)]:
         gold_words = _WORD_RE.findall(gold_text)
         if _token_f1(predicted_text, gold_text) >= SPAN_F1_THRESHOLD:
             return True
         if len(predicted_words) >= len(gold_words):
-            if len(predicted_words) <= SPAN_MAX_CONTAINING_RATIO * len(
-                gold_words
-            ) and _contains_words(predicted_words, gold_words):
+            if len(predicted_words) <= longest and _contains_words(predicted_words, gold_words):
                 return True
         elif len(predicted_words) >= SPAN_MIN_CONTAINED_WORDS and _contains_words(
             gold_words, predicted_words

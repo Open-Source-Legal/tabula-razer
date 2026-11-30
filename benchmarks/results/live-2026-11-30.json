@@ -7,7 +7,7 @@
     "cache_read": 0.1,
     "cache_write": 2.5
   },
-  "note": "Costs are estimates from recorded token usage at list prices. input_tokens counts every prompt token, cached or not.",
+  "note": "Costs are estimates from recorded token usage at list prices. input_tokens counts every prompt token, cached or not. Every run is scored with the scorer of the final commit.",
   "benchmarks": {
     "multihop": {
       "bundle": "benchmarks/multihop/bundle.json",
@@ -18,8 +18,7 @@
       "source": "LegalBench-RAG benchmarks/cuad.json",
       "convert": "tabula-razer convert --format legalbench-rag --benchmark cuad --sample 50 --seed 0 --max-document-chars 100000",
       "questions": 50,
-      "documents": 48,
-      "gold_sha256_prefix": "a2f5dd09ed427319"
+      "documents": 48
     }
   },
   "runs": [
@@ -174,7 +173,7 @@
     {
       "benchmark": "multihop",
       "run": "after-legacy-protocol",
-      "description": "This version with protocol=legacy.",
+      "description": "Commit 1087ad8 with protocol=legacy.",
       "items": 23,
       "statuses": {
         "completed": 20,
@@ -247,8 +246,8 @@
     },
     {
       "benchmark": "multihop",
-      "run": "after-first-run",
-      "description": "This version, default protocol, before the negative-case wording was changed.",
+      "run": "after-run-1",
+      "description": "Default protocol, before the negative-case wording was changed.",
       "items": 23,
       "statuses": {
         "completed": 20,
@@ -320,8 +319,8 @@
     },
     {
       "benchmark": "multihop",
-      "run": "after",
-      "description": "This version (commit 1087ad8), default protocol. This is the after.",
+      "run": "after-run-2",
+      "description": "Default protocol at commit 1087ad8, before the review fixes.",
       "items": 23,
       "statuses": {
         "completed": 20,
@@ -393,8 +392,81 @@
     },
     {
       "benchmark": "multihop",
-      "run": "after-declared-steps",
-      "description": "This version, default protocol, on bundle_steps.json (each question's hops declared).",
+      "run": "after",
+      "description": "Default protocol at commit 46cd507. This is the after.",
+      "items": 23,
+      "statuses": {
+        "completed": 20,
+        "not_found": 3
+      },
+      "failure_modes": {},
+      "answer_accuracy": {
+        "correct": 23,
+        "total": 23,
+        "accuracy": 1.0
+      },
+      "answer_accuracy_by_type": {
+        "number": {
+          "correct": 15,
+          "total": 15,
+          "accuracy": 1.0
+        },
+        "string": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "bool": {
+          "correct": 2,
+          "total": 2,
+          "accuracy": 1.0
+        },
+        "null": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "evidence": {
+        "scored_items": 20,
+        "precision_macro": 0.8252327552766274,
+        "recall_macro": 0.8289116286176388,
+        "precision_micro": 0.824367595260967,
+        "recall_micro": 0.8107384663832468,
+        "predicted_chars": 12492,
+        "gold_chars": 12702,
+        "overlap_chars": 10298,
+        "sources": {
+          "evidence": 20
+        }
+      },
+      "abstention": {
+        "accuracy": 1.0,
+        "total": 23,
+        "correct": 23,
+        "gold_absent": 3,
+        "predicted_absent": 3,
+        "correct_abstentions": 3,
+        "wrong_abstentions": 0,
+        "missed_abstentions": 0
+      },
+      "usage": {
+        "cells": 23,
+        "requests": 61,
+        "input_tokens": 505381,
+        "output_tokens": 20151,
+        "cache_read_tokens": 380826,
+        "cache_write_tokens": 124387,
+        "mean_requests": 2.652173913043478,
+        "mean_input_tokens": 21973.08695652174,
+        "mean_output_tokens": 876.1304347826087,
+        "estimated_cost": 0.5509
+      }
+    },
+    {
+      "benchmark": "multihop",
+      "run": "after-declared-steps-run-2",
+      "description": "bundle_steps.json at commit 1087ad8.",
       "items": 23,
       "statuses": {
         "completed": 20,
@@ -470,6 +542,84 @@
       }
     },
     {
+      "benchmark": "multihop",
+      "run": "after-declared-steps",
+      "description": "bundle_steps.json (each question's hops declared) at commit 46cd507.",
+      "items": 23,
+      "statuses": {
+        "completed": 20,
+        "not_found": 3
+      },
+      "failure_modes": {},
+      "answer_accuracy": {
+        "correct": 23,
+        "total": 23,
+        "accuracy": 1.0
+      },
+      "answer_accuracy_by_type": {
+        "number": {
+          "correct": 15,
+          "total": 15,
+          "accuracy": 1.0
+        },
+        "string": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        },
+        "bool": {
+          "correct": 2,
+          "total": 2,
+          "accuracy": 1.0
+        },
+        "null": {
+          "correct": 3,
+          "total": 3,
+          "accuracy": 1.0
+        }
+      },
+      "evidence": {
+        "scored_items": 20,
+        "precision_macro": 0.8065651562984977,
+        "recall_macro": 0.7865734662813146,
+        "precision_micro": 0.8090916729686581,
+        "recall_micro": 0.7580695953393166,
+        "predicted_chars": 11901,
+        "gold_chars": 12702,
+        "overlap_chars": 9629,
+        "sources": {
+          "evidence": 20
+        }
+      },
+      "abstention": {
+        "accuracy": 1.0,
+        "total": 23,
+        "correct": 23,
+        "gold_absent": 3,
+        "predicted_absent": 3,
+        "correct_abstentions": 3,
+        "wrong_abstentions": 0,
+        "missed_abstentions": 0
+      },
+      "steps": {
+        "correct": 37,
+        "total": 37,
+        "accuracy": 1.0
+      },
+      "usage": {
+        "cells": 23,
+        "requests": 61,
+        "input_tokens": 541325,
+        "output_tokens": 21138,
+        "cache_read_tokens": 342936,
+        "cache_write_tokens": 198221,
+        "mean_requests": 2.652173913043478,
+        "mean_input_tokens": 23535.869565217392,
+        "mean_output_tokens": 919.0434782608696,
+        "estimated_cost": 0.7416
+      }
+    },
+    {
       "benchmark": "cuad50",
       "run": "baseline",
       "description": "0.1.0b2 extraction code, as for the multi-hop baseline. This is the before.",
@@ -530,8 +680,8 @@
     },
     {
       "benchmark": "cuad50",
-      "run": "after-first-run",
-      "description": "This version, default protocol, before the negative-case wording was changed.",
+      "run": "after-run-1",
+      "description": "Default protocol, before the negative-case wording was changed.",
       "items": 50,
       "statuses": {
         "completed": 46,
@@ -589,8 +739,8 @@
     },
     {
       "benchmark": "cuad50",
-      "run": "after",
-      "description": "This version (commit 1087ad8), default protocol. This is the after.",
+      "run": "after-run-2",
+      "description": "Default protocol at commit 1087ad8, before the review fixes.",
       "items": 50,
       "statuses": {
         "completed": 47,
@@ -644,6 +794,65 @@
         "mean_input_tokens": 23597.96,
         "mean_output_tokens": 788.26,
         "estimated_cost": 1.783
+      }
+    },
+    {
+      "benchmark": "cuad50",
+      "run": "after",
+      "description": "Default protocol at commit 46cd507. This is the after.",
+      "items": 50,
+      "statuses": {
+        "completed": 47,
+        "not_found": 3
+      },
+      "failure_modes": {},
+      "answer_accuracy": {
+        "correct": 45,
+        "total": 50,
+        "accuracy": 0.9
+      },
+      "answer_accuracy_by_type": {
+        "span": {
+          "correct": 45,
+          "total": 50,
+          "accuracy": 0.9
+        }
+      },
+      "evidence": {
+        "scored_items": 50,
+        "precision_macro": 0.7281570870913951,
+        "recall_macro": 0.7300377306172465,
+        "precision_micro": 0.7442846057422551,
+        "recall_micro": 0.578205425457918,
+        "predicted_chars": 16753,
+        "gold_chars": 21565,
+        "overlap_chars": 12469,
+        "sources": {
+          "evidence": 46,
+          "none": 4
+        }
+      },
+      "abstention": {
+        "accuracy": 0.94,
+        "total": 50,
+        "correct": 47,
+        "gold_absent": 0,
+        "predicted_absent": 3,
+        "correct_abstentions": 0,
+        "wrong_abstentions": 3,
+        "missed_abstentions": 0
+      },
+      "usage": {
+        "cells": 50,
+        "requests": 137,
+        "input_tokens": 1228745,
+        "output_tokens": 37721,
+        "cache_read_tokens": 697259,
+        "cache_write_tokens": 531112,
+        "mean_requests": 2.74,
+        "mean_input_tokens": 24574.9,
+        "mean_output_tokens": 754.42,
+        "estimated_cost": 1.7755
       }
     }
   ]
