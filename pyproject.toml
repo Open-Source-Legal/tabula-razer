@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tabula-razer"
-version = "0.1.0b2"
+version = "0.1.0b3"
 description = "Standalone OpenContracts structured data extraction: run a fieldset against any OpenContracts-compatible API and emit one JSONL per field."
 readme = "README.md"
 license = "MIT"
