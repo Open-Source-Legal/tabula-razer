@@ -255,8 +255,23 @@ def export_data() -> dict[str, Any]:
             "71": label("71", "REFERENCES", "RELATIONSHIP_LABEL"),
             "72": label("72", "DEFINES", "RELATIONSHIP_LABEL"),
         },
-        "corpus": {"id": int(CORPUS_ID), "title": "NDAs", "label_set": "ls-1"},
-        "label_set": {"id": "ls-1", "title": "NDA labels"},
+        "corpus": {
+            "id": int(CORPUS_ID),
+            "title": "NDAs",
+            "description": "Mutual non-disclosure agreements",
+            "icon_data": None,
+            "icon_name": "icon.png",
+            "creator": "reviewer@example.com",
+            "label_set": "ls-1",
+        },
+        "label_set": {
+            "id": "ls-1",
+            "title": "NDA labels",
+            "description": "",
+            "icon_data": None,
+            "icon_name": "icon.png",
+            "creator": "reviewer@example.com",
+        },
         "structural_annotation_sets": {
             "sha-nda": {
                 "content_hash": "sha-nda",
@@ -296,7 +311,10 @@ def export_data() -> dict[str, Any]:
                 "structural": False,
             },
         ],
-        "agent_config": {},
+        "agent_config": {
+            "corpus_agent_instructions": None,
+            "document_agent_instructions": None,
+        },
         "md_description": None,
         "md_description_revisions": [],
         "post_processors": [],
