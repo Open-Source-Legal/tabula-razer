@@ -20,7 +20,9 @@ range and box, in flat arrays. The PAWLS pages themselves are not retained.
 
 Format handling mirrors ``opencontractserver/utils/compact_pawls.py`` and
 ``opencontractserver/annotations/compact_json.py`` without importing the
-server.
+server. The PAWLS and token annotation shapes themselves are the ones
+OpenContracts reads and writes: they come from ``contract-data-model``, the
+package the server takes them from too.
 """
 
 from __future__ import annotations
@@ -31,7 +33,12 @@ from array import array
 from collections.abc import Iterable, Iterator, Mapping
 from typing import Any, Union
 
-from typing_extensions import NotRequired, TypeAlias, TypedDict
+from contract_data_model import (
+    OpenContractsSinglePageAnnotationType,
+    PawlsPagePythonType,
+    PawlsTokenPythonType,
+)
+from typing_extensions import TypeAlias, TypedDict
 
 from oc_extract.constants import (
     COMPACT_JSON_MAX_RANGE_SPAN,
@@ -48,74 +55,8 @@ from oc_extract.constants import (
 logger = logging.getLogger(__name__)
 
 # ----------------------------------------------------------------------
-# OpenContracts wire types (``opencontractserver/types/dicts.py``)
+# Layer aliases over the shared wire types
 # ----------------------------------------------------------------------
-
-
-class PawlsPageBoundaryPythonType(TypedDict):
-    """Page size in PDF points and the page's 0-based index."""
-
-    width: float
-    height: float
-    index: int
-
-
-class PawlsTokenPythonType(TypedDict):
-    """One PAWLS token: a word box (or, with ``is_image``, an image box)."""
-
-    x: float
-    y: float
-    width: float
-    height: float
-    text: str
-    is_image: NotRequired[bool]
-    image_path: NotRequired[str]
-    base64_data: NotRequired[str]
-    format: NotRequired[str]
-    content_hash: NotRequired[str]
-    original_width: NotRequired[int]
-    original_height: NotRequired[int]
-    image_type: NotRequired[str]
-
-
-class PawlsPagePythonType(TypedDict):
-    """One page of a v1 (verbose) PAWLS layer."""
-
-    page: PawlsPageBoundaryPythonType
-    tokens: list[PawlsTokenPythonType]
-
-
-class BoundingBoxPythonType(TypedDict):
-    """A box in PDF points, top-left origin."""
-
-    top: float
-    bottom: float
-    left: float
-    right: float
-
-
-class TokenIdPythonType(TypedDict):
-    """A reference to ``pawls[pageIndex].tokens[tokenIndex]``."""
-
-    pageIndex: int
-    tokenIndex: int
-
-
-class OpenContractsSinglePageAnnotationType(TypedDict):
-    """One page of a v1 token annotation (``annotation_json[page]``)."""
-
-    bounds: BoundingBoxPythonType
-    tokensJsons: list[TokenIdPythonType]
-    rawText: str
-
-
-class TextSpanData(TypedDict):
-    """A character-offset (``SPAN_LABEL``) annotation."""
-
-    start: int
-    end: int
-    text: str
-
 
 #: A PAWLS layer as stored: a v1 page list or the compact v2 object.
 RawPawls: TypeAlias = Union[list[Any], dict[str, Any]]

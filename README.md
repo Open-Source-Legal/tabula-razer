@@ -56,7 +56,10 @@ pip install -e ".[all,test]"
 
 Python 3.10+, Linux / macOS / Windows. Besides pydantic and pydantic-ai the
 package depends on [`regex`](https://pypi.org/project/regex/), whose match
-timeout bounds the `search_text` tool.
+timeout bounds the `search_text` tool, and on
+[`contract-data-model`](https://github.com/Open-Source-Legal/contract-data-model),
+which declares the PAWLS and annotation JSON shapes OpenContracts reads and
+writes.
 
 Provider keys come from the usual environment variables (`OPENAI_API_KEY`,
 `ANTHROPIC_API_KEY`, ...), and they must be exported into the environment
@@ -539,6 +542,12 @@ arrays, and then drops the parsed pages. The index maps both ways:
   so every token box stays enclosed. PlasmaPDF pads pages before the last
   from a box that also counts the next page's first token; every page here
   gets its last-page rule instead.
+
+The PAWLS page, token and per-page annotation types are
+`contract-data-model`'s, the declarations the server uses, so a projected
+`annotation_json` is the shape OpenContracts stores and imports.
+`tests/test_shared_types.py` validates expanded layers, projected spans and
+the export fixture against the JSON Schema that package ships.
 
 The layer is used only when the text it derives matches the document's
 text. Only differences that move no offset are allowed: the 1:1 look-alike
