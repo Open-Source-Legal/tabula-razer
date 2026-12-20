@@ -358,19 +358,23 @@ def test_reasoning_effort_is_translated_per_provider(caplog):
     assert "Reasoning effort is not supported for bedrock:" in caplog.text
 
 
+def assert_claude_5_profile(model):
+    profile = model.profile if isinstance(model.profile, dict) else vars(model.profile)
+    assert profile.get(
+        "supports_forced_tool_choice", profile.get("anthropic_supports_forced_tool_choice")
+    ) is False
+    assert profile["anthropic_disallows_sampling_settings"]
+    assert profile["anthropic_disallows_budget_thinking"]
+    assert profile["anthropic_supports_adaptive_thinking"] and profile["anthropic_supports_effort"]
+
+
 def test_claude_5_models_get_a_profile_the_api_accepts():
     model = claude()
-    # pydantic-ai 1.x would force the result tool and send a temperature.
-    assert model.profile.anthropic_supports_forced_tool_choice
     prepared = prepare_model(model)
-    assert prepared is not model and prepared.model_name == "claude-sonnet-5-5"
+    assert prepared.model_name == "claude-sonnet-5-5"
     assert prepared.client is model.client
-    profile = prepared.profile
-    assert not profile.anthropic_supports_forced_tool_choice
-    assert profile.anthropic_disallows_sampling_settings
-    assert profile.anthropic_disallows_budget_thinking
-    assert profile.anthropic_supports_adaptive_thinking and profile.anthropic_supports_effort
-    assert rejects_sampling_settings(prepared) and not rejects_sampling_settings(model)
+    assert_claude_5_profile(prepared)
+    assert rejects_sampling_settings(prepared)
     assert prepare_model(prepared) is prepared
 
     older = claude("claude-sonnet-4-6")
@@ -387,11 +391,31 @@ def test_claude_5_models_get_a_profile_the_api_accepts():
     assert not is_anthropic_api_model(test_model) and not is_anthropic_api_model(None)
 
 
+def test_claude_5_profile_fallback_preserves_the_original_model():
+    # Simulate a version of Pydantic AI that only knows the older model.
+    class CustomModel(AnthropicModel):
+        pass
+
+    model = CustomModel(
+        "claude-sonnet-5-5",
+        provider=AnthropicProvider(api_key="test-key"),
+        profile=claude("claude-sonnet-4-6").profile,
+        settings={"max_tokens": 1000},
+    )
+    prepared = prepare_model(model)
+    assert isinstance(prepared, CustomModel) and prepared is not model
+    assert prepared.client is model.client
+    assert prepared.settings == model.settings
+    assert_claude_5_profile(prepared)
+    assert rejects_sampling_settings(prepared) and not rejects_sampling_settings(model)
+    assert prepare_model(prepared) is prepared
+
+
 def test_a_claude_5_spec_is_built_with_the_profile(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     prepared = prepare_model("anthropic:claude-opus-5-5")
     assert isinstance(prepared, AnthropicModel)
-    assert not prepared.profile.anthropic_supports_forced_tool_choice
+    assert_claude_5_profile(prepared)
 
 
 def test_model_settings_follow_the_model_and_the_protocol():

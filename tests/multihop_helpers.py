@@ -134,13 +134,15 @@ class Script:
 
     def retry_prompts(self) -> list[str]:
         """Every retry message the model was sent, oldest first."""
-        return [
-            part.model_response()
-            for message in self.requests[-1][0]
-            if isinstance(message, ModelRequest)
-            for part in message.parts
-            if isinstance(part, RetryPromptPart)
-        ]
+        prompts = []
+        for message in self.requests[-1][0]:
+            if isinstance(message, ModelRequest):
+                for part in message.parts:
+                    if isinstance(part, RetryPromptPart):
+                        prompts.append(part.model_response())
+                    elif isinstance(part, ToolReturnPart) and part.outcome == "retried":
+                        prompts.append(part.model_response_str())
+        return prompts
 
     def tool_results(self) -> list[tuple[str, Any]]:
         return tool_results(self.requests[-1][0])

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import logging
+from copy import copy
 from dataclasses import replace
-from typing import Any, Union
+from typing import Any, Union, cast
 
 from pydantic_ai.models import Model
 
@@ -20,8 +21,6 @@ logger = logging.getLogger(__name__)
 
 ModelSpec = Union[str, Model]
 
-_OPENAI_PREFIX = "openai:"
-_OPENAI_RESPONSES_PREFIX = "openai-responses:"
 _ANTHROPIC_PREFIX = "anthropic:"
 _ANTHROPIC_SYSTEM = "anthropic"
 
@@ -67,15 +66,23 @@ def requires_responses_api(model_name: str) -> bool:
 
 
 def resolve_model(model: ModelSpec) -> ModelSpec:
-    """Route ``openai:`` specs that need it onto the Responses API.
+    """Keep provider routing consistent across Pydantic AI 1 and 2.
 
-    Every extraction run carries function tools, which those models reject on
-    Chat Completions. Model instances are returned untouched.
+    Version 2 changed the OpenAI default from Chat Completions to Responses
+    and dropped the old Google provider names.
     """
-    if isinstance(model, str) and model.startswith(_OPENAI_PREFIX):
-        name = model[len(_OPENAI_PREFIX) :]
-        if requires_responses_api(name):
-            return _OPENAI_RESPONSES_PREFIX + name
+    if not isinstance(model, str):
+        return model
+    provider, separator, name = model.partition(":")
+    if not separator:
+        return model
+    if provider == "openai":
+        api = "openai-responses" if requires_responses_api(name) else "openai-chat"
+        return f"{api}:{name}"
+    if provider == "google-gla":
+        return f"google:{name}"
+    if provider == "google-vertex":
+        return f"google-cloud:{name}"
     return model
 
 
@@ -99,64 +106,65 @@ def is_anthropic_api_model(model: ModelSpec | None) -> bool:
     return _first_party_anthropic_name(model) is not None
 
 
+def _profile_settings(profile: object) -> dict[str, Any]:
+    """Pydantic AI 1 uses dataclasses for profiles, 2 uses dictionaries."""
+    if profile is None:
+        return {}
+    return profile if isinstance(profile, dict) else vars(profile)
+
+
 def prepare_model(model: ModelSpec) -> ModelSpec:
-    """Give Claude 5 models on the Anthropic API a request profile they accept.
+    """Supply Claude 5 settings when Pydantic AI does not know the model yet.
 
-    These models reject a forced ``tool_choice`` and sampling settings, and
-    steer their always-on adaptive thinking with ``effort``. pydantic-ai 1.x
-    predates them and would send both, so every request fails with a 400.
-    A model whose profile already rules out forced tool choice (a newer
-    pydantic-ai, or a profile the caller supplied) is returned untouched, as
-    is every other model.
-
-    A string spec is built into a model here, which needs the provider's
-    credentials, as building it later would.
+    Build string specs here so the agent and its sampling settings use the
+    same profile. Keep the caller's provider, settings and unrelated profile fields.
     """
     name = _first_party_anthropic_name(model)
     if name is None or not name.startswith(ANTHROPIC_ADAPTIVE_ONLY_PREFIXES):
         return model
     try:
         from pydantic_ai.models.anthropic import AnthropicModel
-        from pydantic_ai.profiles.anthropic import (
-            AnthropicModelProfile,
-            anthropic_model_profile,
-        )
+        from pydantic_ai.profiles.anthropic import AnthropicModelProfile
     except ImportError:  # pragma: no cover - the anthropic extra is not installed
         return model
 
-    def adapt(profile: AnthropicModelProfile) -> AnthropicModelProfile:
-        return replace(
-            profile,
-            anthropic_supports_forced_tool_choice=False,
-            anthropic_disallows_sampling_settings=True,
-            anthropic_disallows_budget_thinking=True,
-            anthropic_supports_adaptive_thinking=True,
-            anthropic_supports_effort=True,
-            anthropic_supports_xhigh_effort=name.startswith(ANTHROPIC_XHIGH_EFFORT_PREFIXES),
-        )
-
     if isinstance(model, str):
-        base = AnthropicModelProfile.from_profile(anthropic_model_profile(name))
-        if not base.anthropic_supports_forced_tool_choice:
-            return model
-        return AnthropicModel(name, profile=adapt(base))
+        model = AnthropicModel(name)
     if not isinstance(model, AnthropicModel):
         return model
-    current = AnthropicModelProfile.from_profile(model.profile)
-    if not current.anthropic_supports_forced_tool_choice:
-        return model
-    return AnthropicModel(
-        name,
-        provider=model._provider,
-        profile=adapt(current),
-        settings=model.settings,
+    profile = _profile_settings(model.profile)
+    forced_tool_key = (
+        "supports_forced_tool_choice"
+        if "supports_forced_tool_choice" in profile
+        else "anthropic_supports_forced_tool_choice"
     )
+    if not profile.get(forced_tool_key, True):
+        return model
+    overrides = {
+        forced_tool_key: False,
+        "anthropic_disallows_sampling_settings": True,
+        "anthropic_disallows_budget_thinking": True,
+        "anthropic_supports_adaptive_thinking": True,
+        "anthropic_supports_effort": True,
+        "anthropic_supports_xhigh_effort": name.startswith(ANTHROPIC_XHIGH_EFFORT_PREFIXES),
+    }
+    # In 1.x the profile is a dataclass. In 2.x it is a TypedDict.
+    from_profile = getattr(AnthropicModelProfile, "from_profile", None)
+    if from_profile is not None:
+        adapted = replace(from_profile(model.profile), **overrides)
+    else:
+        adapted = cast(AnthropicModelProfile, {**profile, **overrides})
+    # Preserve provider and model options without changing the caller's model.
+    prepared = copy(model)
+    prepared.profile = adapted
+    return prepared
 
 
 def rejects_sampling_settings(model: ModelSpec) -> bool:
     """Whether the model's profile says it refuses ``temperature`` and the like."""
-    profile = None if isinstance(model, str) else model.profile
-    return bool(getattr(profile, "anthropic_disallows_sampling_settings", False))
+    if isinstance(model, str):
+        return False
+    return bool(_profile_settings(model.profile).get("anthropic_disallows_sampling_settings"))
 
 
 _ANTHROPIC_EFFORT = {
@@ -202,12 +210,13 @@ def reasoning_settings(model: ModelSpec, effort: str | None) -> dict[str, Any]:
         except ImportError:  # pragma: no cover - the anthropic extra is not installed
             return {}
         profile = anthropic_model_profile(name)
-    if not getattr(profile, "anthropic_supports_effort", False):
+    settings = _profile_settings(profile)
+    if not settings.get("anthropic_supports_effort"):
         logger.warning(
             "Model %s does not take a reasoning effort; using its default", name
         )
         return {}
     level = _ANTHROPIC_EFFORT[effort]
-    if level == "xhigh" and not getattr(profile, "anthropic_supports_xhigh_effort", False):
+    if level == "xhigh" and not settings.get("anthropic_supports_xhigh_effort"):
         level = "max"
     return {"anthropic_effort": level}
