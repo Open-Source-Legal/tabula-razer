@@ -14,7 +14,7 @@ from typing import Any
 
 import contract_data_model
 import pytest
-from contract_data_model.validation import DataModelValidationError, validate, violations
+from contract_data_model.validation import DataModelValidationError, validate, validate_archive, violations
 from oc_export_fixture import (
     CORPUS_ID,
     NOTES_SPAN,
@@ -97,6 +97,7 @@ def test_layout_names_the_shared_types_instead_of_declaring_its_own() -> None:
     }
     used = {name for name in shared if name in vars(layout)}
     assert used == {
+        "CompactPawlsType",
         "OpenContractsSinglePageAnnotationType",
         "PawlsPagePythonType",
         "PawlsTokenPythonType",
@@ -121,11 +122,45 @@ def test_a_compact_layer_expands_to_valid_pawls_pages() -> None:
         {**PAWLS[0], "tokens": [*PAWLS[0]["tokens"], IMAGE_TOKEN]},
         PAWLS[1],
     ]
-    expanded = expand_pawls_pages(compact_layer(pages))
+    compact = as_json(compact_layer(pages))
+    validate(compact, "CompactPawlsType")
+    expanded = expand_pawls_pages(compact)
     assert as_json(expanded) == as_json(pages)
     for page in as_json(expanded):
         validate(page, "PawlsPagePythonType")
     assert expanded[0]["tokens"][-1]["original_width"] == 800
+
+
+def test_offsets_survive_expansion_without_changing_cross_page_grounding() -> None:
+    compact = as_json(compact_layer(PAWLS))
+    reference = LayoutIndex.from_pawls(PAWLS)
+    assert reference is not None
+    cursor = 0
+    for page in compact["p"]:
+        page["o"] = []
+        for token in page["t"]:
+            page["o"].append(cursor if token[4] else None)
+            cursor += len(token[4]) + 1
+    validate(compact, "CompactPawlsType")
+    expanded = expand_pawls_pages(compact)
+    image = expanded[0]["tokens"][3]
+    assert image["is_image"] and "char_start" not in image
+    start = reference.text.index("confidential.")
+    end = reference.text.index("2. Confidentiality") + len("2. Confidentiality")
+    assert expanded[0]["tokens"][-1]["char_start"] == start
+    assert expanded[1]["tokens"][1]["char_end"] == end
+    for layer in (compact, expanded):
+        index = LayoutIndex.from_pawls(layer)
+        assert index is not None and index.text == reference.text
+        assert index.annotation_json_for_span(start, end) == reference.annotation_json_for_span(start, end)
+
+
+@pytest.mark.parametrize("offsets", [[7], [False, -1], [None, "7"]])
+def test_bad_offsets_do_not_move_tokens(offsets) -> None:
+    layer = {"v": 2, "p": [{"t": [None, [1, 2, 3, 4, "ok"]], "o": offsets}]}
+    tokens = expand_pawls_pages(layer)[0]["tokens"]
+    assert tokens[1]["text"] == "ok"
+    assert all("char_start" not in token for token in tokens)
 
 
 def test_malformed_compact_entries_still_expand_to_valid_pages() -> None:
@@ -172,7 +207,12 @@ def test_the_schema_rejects_what_the_projection_must_never_write() -> None:
 
 def test_the_export_fixture_is_an_export_the_server_could_write() -> None:
     data = export_data()
-    validate(data, "OpenContractsExportDataJsonV2Type")
+    # This subset includes a relationship between two omitted annotations.
+    validate_archive(data, expected_version="2.0")
+    with pytest.raises(DataModelValidationError):
+        validate_archive(data, expected_version="3.0")
+    complete = {**data, "relationships": [data["relationships"][0]]}
+    validate_archive(complete, expected_version="2.0", check_relationships=True)
     for document in data["annotated_docs"].values():
         validate(document, "OpenContractDocExport")
     for structural_set in data["structural_annotation_sets"].values():

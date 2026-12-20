@@ -34,6 +34,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from typing import Any, Union
 
 from contract_data_model import (
+    CompactPawlsType,
     OpenContractsSinglePageAnnotationType,
     PawlsPagePythonType,
     PawlsTokenPythonType,
@@ -59,7 +60,7 @@ logger = logging.getLogger(__name__)
 # ----------------------------------------------------------------------
 
 #: A PAWLS layer as stored: a v1 page list or the compact v2 object.
-RawPawls: TypeAlias = Union[list[Any], dict[str, Any]]
+RawPawls: TypeAlias = Union[list[Any], CompactPawlsType, dict[str, Any]]
 #: v1 token ``annotation_json``, keyed by the page index as a string.
 TokenAnnotationJson: TypeAlias = dict[str, OpenContractsSinglePageAnnotationType]
 
@@ -152,10 +153,32 @@ def expand_pawls_pages(data: Any) -> list[PawlsPagePythonType]:
         if data is not None:
             logger.warning("Unrecognised PAWLS layer (%s); ignoring it", type(data))
         return []
+    return _expand_compact(data)
+
+
+def _expand_compact(layer: CompactPawlsType) -> list[PawlsPagePythonType]:
+    # The outer version and page list are known. Individual entries from
+    # untrusted exports can still be damaged, so preserve their positions.
     pages: list[PawlsPagePythonType] = []
-    for index, compact in enumerate(data["p"]):
-        if not isinstance(compact, dict):
-            compact = {}
+    for index, page in enumerate(layer["p"]):
+        compact: Mapping[str, Any] = page if isinstance(page, dict) else {}
+        rows = compact.get("t")
+        if not isinstance(rows, (list, tuple)):
+            rows = []
+        offsets = compact.get("o")
+        if not isinstance(offsets, list) or len(offsets) != len(rows):
+            offsets = None
+        tokens: list[PawlsTokenPythonType] = []
+        for position, values in enumerate(rows):
+            token = _expand_token(values)
+            if token is None:
+                tokens.append(_placeholder_token())
+                continue
+            start = offsets[position] if offsets else None
+            if isinstance(start, int) and not isinstance(start, bool) and start >= 0:
+                token["char_start"] = start
+                token["char_end"] = start + len(token["text"])
+            tokens.append(token)
         pages.append(
             {
                 "page": {
@@ -163,10 +186,7 @@ def expand_pawls_pages(data: Any) -> list[PawlsPagePythonType]:
                     "height": _coordinate(compact.get("h", 0)),
                     "index": index,
                 },
-                "tokens": [
-                    _expand_token(values) or _placeholder_token()
-                    for values in compact.get("t") or []
-                ],
+                "tokens": tokens,
             }
         )
     return pages
