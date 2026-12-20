@@ -56,9 +56,13 @@ def test_responses_api_prefix_is_delimiter_anchored(name, expected):
     assert requires_responses_api(name) is expected
 
 
-def test_resolve_model_routes_only_openai_specs_that_need_it():
+def test_resolve_model_keeps_provider_routing_consistent():
     assert resolve_model("openai:gpt-5.6-sol") == "openai-responses:gpt-5.6-sol"
-    assert resolve_model("openai:gpt-4o-mini") == "openai:gpt-4o-mini"
+    assert resolve_model("openai:gpt-4o-mini") == "openai-chat:gpt-4o-mini"
+    assert resolve_model("openai-responses:gpt-4o") == "openai-responses:gpt-4o"
+    assert resolve_model("google-gla:gemini-2.5-pro") == "google:gemini-2.5-pro"
+    assert resolve_model("google-vertex:gemini-2.5-pro") == "google-cloud:gemini-2.5-pro"
+    assert resolve_model("test") == "test"
     assert resolve_model("anthropic:gpt-5.6") == "anthropic:gpt-5.6"
     model = TestModel()
     assert resolve_model(model) is model

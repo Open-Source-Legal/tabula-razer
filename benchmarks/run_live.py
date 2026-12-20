@@ -73,11 +73,20 @@ def compat_model(spec: str) -> Any:
     from pydantic_ai.profiles.anthropic import anthropic_model_profile
 
     name = spec.split(":", 1)[1] if spec.startswith("anthropic:") else spec
-    profile = dataclasses.replace(
-        anthropic_model_profile(name),  # type: ignore[type-var]
-        anthropic_supports_forced_tool_choice=False,
-        anthropic_disallows_sampling_settings=True,
-    )
+    base = anthropic_model_profile(name)
+    if isinstance(base, dict):
+        forced = (
+            "supports_forced_tool_choice"
+            if "supports_forced_tool_choice" in base
+            else "anthropic_supports_forced_tool_choice"
+        )
+        profile = {**base, forced: False, "anthropic_disallows_sampling_settings": True}
+    else:
+        profile = dataclasses.replace(
+            base,
+            anthropic_supports_forced_tool_choice=False,
+            anthropic_disallows_sampling_settings=True,
+        )
     return AnthropicModel(name, profile=profile)
 
 

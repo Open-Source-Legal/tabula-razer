@@ -54,8 +54,11 @@ pip install "tabula-razer[openai] @ git+https://github.com/Open-Source-Legal/tab
 pip install -e ".[all,test]"
 ```
 
-Python 3.10+, Linux / macOS / Windows. Besides pydantic and pydantic-ai the
-package depends on [`regex`](https://pypi.org/project/regex/), whose match
+Python 3.10+, Linux / macOS / Windows. Tabula Razer supports Pydantic AI
+1.107.10 through 1.x and 2.x. For the Anthropic 1.x SDK, use Pydantic AI
+2.54 or later. If you pin Pydantic AI 2.0, also pin `anthropic<1`.
+
+Besides pydantic and pydantic-ai the package depends on [`regex`](https://pypi.org/project/regex/), whose match
 timeout bounds the `search_text` tool, and on
 [`contract-data-model`](https://github.com/Open-Source-Legal/contract-data-model),
 which declares the PAWLS and annotation JSON shapes OpenContracts reads and
@@ -139,7 +142,7 @@ keys.
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--model` | `openai:gpt-4o-mini` | Any pydantic-ai model spec. `test` makes no LLM calls (plumbing check). `openai:gpt-5.6*` is routed to the Responses API automatically. |
+| `--model` | `openai:gpt-4o-mini` | Any pydantic-ai model spec. `test` makes no LLM calls (plumbing check). `openai:` uses Chat Completions except for `gpt-5.6*`, which uses Responses. The older `google-gla:` and `google-vertex:` names remain valid. |
 | `--concurrency` | 4 | Concurrent cells, and documents held in memory. |
 | `--request-limit` | 20 | Model requests allowed per cell. |
 | `--full-text-char-limit` | 24000 | Documents this short are inlined into the prompt. |
@@ -348,12 +351,10 @@ asks the model for more or less reasoning. On the Anthropic API it is sent
 as `output_config.effort`; other providers get pydantic-ai's unified
 `thinking` setting.
 
-**Claude 5 models.** The Claude 5 models on the Anthropic API reject a
-forced tool choice and sampling settings. pydantic-ai 1.x predates them, so
-this package gives `anthropic:claude-opus-5*`, `claude-sonnet-5*` and
-`claude-haiku-5*` a request profile they accept (no forced tool choice, no
-temperature unless you pass one). 0.1.0b2 could not reach these models:
-every request failed with a 400.
+**Claude 5 models.** For `anthropic:claude-opus-5*`, `claude-sonnet-5*` and
+`claude-haiku-5*`, the engine avoids forcing a tool choice and omits the
+default temperature. It supplies these settings when the installed version
+of Pydantic AI does not yet recognize the model.
 
 **The legacy protocol.** `--legacy-protocol`
 (`EngineConfig(protocol="legacy")`) restores 0.1.0b2 exactly: its system
